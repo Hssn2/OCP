@@ -1,0 +1,92 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:o="clr-namespace:;assembly=OCP"
+        Title="OCP ayarları" Width="1080" Height="760" MinWidth="820" MinHeight="480" WindowStyle="None" ResizeMode="CanResize" AllowsTransparency="True" Background="Transparent"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" Foreground="{DynamicResource Text}" UseLayoutRounding="True">
+  <WindowChrome.WindowChrome><WindowChrome ResizeBorderThickness="7" CaptionHeight="0" GlassFrameThickness="0" CornerRadius="0"/></WindowChrome.WindowChrome>
+  <!-- Styles and colours are the panel's own, see Settings.cs. That is why everything here is a DynamicResource. -->
+  <Border Background="{DynamicResource Back}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="10" Padding="16,12,16,16">
+    <DockPanel>
+      <DockPanel x:Name="Header" DockPanel.Dock="Top" Background="Transparent" Margin="0,0,0,12">
+        <Button x:Name="Close" DockPanel.Dock="Right" Width="30" Margin="12,0,0,0" ToolTip="Kapat" AutomationProperties.Name="Kapat">
+          <TextBlock Text="&#xE8BB;" Style="{DynamicResource Icon}" FontSize="11" Margin="0"/>
+        </Button>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <TextBlock Text="Panel" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" Margin="0,0,6,0"/>
+          <Button x:Name="Columns2" Width="80" Content="2 sütun"/>
+          <Button x:Name="Columns3" Width="80" Content="3 sütun"/>
+          <Button x:Name="Columns4" Width="80" Content="4 sütun"/>
+        </StackPanel>
+        <Control Template="{DynamicResource Logo}" Width="22" Height="22" Focusable="False"/>
+        <TextBlock Text="Paneli düzenle" FontSize="16" FontWeight="SemiBold" Margin="9,0,0,0" VerticalAlignment="Center"/>
+      </DockPanel>
+
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="230"/>
+          <ColumnDefinition/>
+          <ColumnDefinition Width="230"/>
+        </Grid.ColumnDefinitions>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel>
+          <TextBlock Text="Modüller" FontWeight="SemiBold"/>
+          <TextBlock Text="Ortaya sürükle ya da düğmesiyle aç, kapat." TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,2,0,8"/>
+          <StackPanel x:Name="List"/>
+          <TextBlock Text="Tema" FontWeight="SemiBold" Margin="0,16,0,6"/>
+          <UniformGrid x:Name="Themes" Columns="2" Margin="-3,0">
+            <Button Tag="windows" Content="Windows" Margin="3,0,3,6"/>
+            <Button Tag="light" Content="Açık" Margin="3,0,3,6"/>
+            <Button Tag="dark" Content="Koyu" Margin="3,0,3,6"/>
+            <Button Tag="own" Content="Kendi temam" Margin="3,0,3,6"/>
+          </UniformGrid>
+          <StackPanel x:Name="OwnColors"/>
+          <TextBlock Text="Dil" FontWeight="SemiBold" Margin="0,10,0,6"/>
+          <UniformGrid x:Name="Languages" Columns="2" Margin="-3,0"/>
+        </StackPanel>
+        </ScrollViewer>
+
+        <DockPanel Grid.Column="1" Margin="16,0">
+          <TextBlock DockPanel.Dock="Top" Text="Yerleşim" FontWeight="SemiBold"/>
+          <TextBlock DockPanel.Dock="Top" Text="Sürükleyerek yerini değiştir, köşesinden ya da kenarından tutup boyutlandır. Klavyeyle: Ctrl + yön tuşları taşır, Shift de basılıysa boyutlandırır." TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,2,0,8"/>
+          <Border x:Name="Board" AllowDrop="True" Background="{DynamicResource Card}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="8,2,8,8">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+              <o:Tiles x:Name="Layout"/>
+            </ScrollViewer>
+          </Border>
+        </DockPanel>
+
+        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" Focusable="False">
+          <StackPanel>
+            <TextBlock x:Name="Selected" FontWeight="SemiBold"/>
+            <TextBlock Text="Renk" Foreground="{DynamicResource Muted}" Margin="0,12,0,4"/>
+            <WrapPanel x:Name="Colors" Margin="-3,0"/>
+            <TextBlock Text="Genişlik" Foreground="{DynamicResource Muted}" Margin="0,12,0,4"/>
+            <UniformGrid Rows="1" Margin="-3,0">
+              <Button x:Name="Span1" Content="1"/>
+              <Button x:Name="Span2" Content="2"/>
+              <Button x:Name="Span3" Content="3"/>
+              <Button x:Name="Span4" Content="4"/>
+            </UniformGrid>
+            <StackPanel x:Name="LiveOptions">
+              <TextBlock Text="Yeri" Foreground="{DynamicResource Muted}" Margin="0,12,0,4"/>
+              <o:Even Margin="-3,0">
+                <Button x:Name="OnPanel" Margin="3,0,3,6" Content="Panelde"/>
+                <Button x:Name="OnDesktop" Margin="3,0,3,6" Content="Masaüstünde"/>
+              </o:Even>
+              <StackPanel x:Name="ChartOptions">
+              <TextBlock Text="Grafik" Foreground="{DynamicResource Muted}" Margin="0,6,0,4"/>
+              <o:Even Margin="-3,0">
+                <Button x:Name="ChartLine" Margin="3,0,3,6" Content="Çizgi"/>
+                <Button x:Name="ChartBars" Margin="3,0,3,6" Content="Çubuk"/>
+                <Button x:Name="ChartNone" Margin="3,0,3,6" Content="Yok"/>
+              </o:Even>
+              </StackPanel>
+            </StackPanel>
+            <TextBlock Text="İçindekiler" Foreground="{DynamicResource Muted}" Margin="0,14,0,6"/>
+            <StackPanel x:Name="Items"/>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </DockPanel>
+  </Border>
+</Window>

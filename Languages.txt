@@ -1,0 +1,275 @@
+# Turkish | English | Spanish | Chinese | German | Russian. The Turkish text is the one in the code, see Lang.cs. \n is a new line.
+OCP|OCP|OCP|OCP|OCP|OCP
+DPI|DPI|DPI|DPI|DPI|DPI
+Windows|Windows|Windows|Windows|Windows|Windows
+
+# The panel
+Paneli düzenle|Edit panel|Editar panel|编辑面板|Panel bearbeiten|Настроить панель
+Mouse bölümü|Mouse section|Sección del ratón|鼠标部分|Bereich Maus|Раздел «Мышь»
+Mouse|Mouse|Ratón|鼠标|Maus|Мышь
+DPI değeri|DPI value|Valor de DPI|DPI 值|DPI-Wert|Значение DPI
+Yazıp Enter'a bas|Type it and press Enter|Escríbelo y pulsa Intro|输入后按回车键|Eintippen und Enter drücken|Введите и нажмите Enter
+İşaretçi hızı|Pointer speed|Velocidad del puntero|指针速度|Zeigergeschwindigkeit|Скорость указателя
+Kaydırma satırı|Lines per scroll|Líneas por desplazamiento|滚动行数|Zeilen pro Scrollschritt|Строк за прокрутку
+Çift tıklama süresi|Double-click time|Tiempo de doble clic|双击时间|Doppelklickzeit|Время двойного щелчка
+İşaretçi hızlandırması|Pointer acceleration|Aceleración del puntero|指针加速|Zeigerbeschleunigung|Ускорение указателя
+Klavye bölümü|Keyboard section|Sección del teclado|键盘部分|Bereich Tastatur|Раздел «Клавиатура»
+Klavye|Keyboard|Teclado|键盘|Tastatur|Клавиатура
+Basılı tutunca tekrar hızı|Repeat speed when held|Velocidad de repetición|按住时的重复速度|Wiederholrate beim Halten|Скорость повтора
+Tuş tekrar hızı|Key repeat speed|Velocidad de repetición de teclas|按键重复速度|Tastenwiederholrate|Скорость повтора клавиш
+Tekrar başlamadan bekleme|Wait before repeating|Espera antes de repetir|重复前的等待|Wartezeit vor Wiederholung|Пауза перед повтором
+Tuş tekrar gecikmesi|Key repeat delay|Retardo de repetición de teclas|按键重复延迟|Tastenverzögerung|Задержка повтора клавиш
+Kısayollar bölümü|Shortcuts section|Sección de atajos|快捷键部分|Bereich Kurzbefehle|Раздел «Горячие клавиши»
+Kısayollar|Shortcuts|Atajos|快捷键|Kurzbefehle|Горячие клавиши
+Yeni kısayol|New shortcut|Nuevo atajo|新快捷键|Neuer Kurzbefehl|Новое сочетание
+Tuş seç|Choose keys|Elegir teclas|选择按键|Tasten wählen|Выбрать клавиши
+Tıkla, sonra klavyede tuşlara ya da mouse'un orta, geri, ileri tuşuna bas|Click, then press keys, or the middle, back or forward mouse button|Haz clic y pulsa las teclas o el botón central, atrás o adelante del ratón|点击后按下键盘按键，或鼠标的中键、后退键、前进键|Klicken, dann Tasten oder die mittlere, Zurück- oder Vorwärts-Maustaste drücken|Щёлкните, затем нажмите клавиши либо среднюю кнопку мыши, «Назад» или «Вперёд»
+Ekle|Add|Añadir|添加|Neu|Добавить
+Dosya seç: script, ses, video, program…|Choose a file: script, sound, video, program…|Elegir archivo: script, sonido, vídeo, programa…|选择文件：脚本、声音、视频、程序…|Datei wählen: Skript, Ton, Video, Programm…|Выбрать файл: скрипт, звук, видео, программу…
+Dosya seç|Choose a file|Elegir archivo|选择文件|Datei wählen|Выбрать файл
+Site, dosya ya da klasör|Site, file or folder|Sitio, archivo o carpeta|网站、文件或文件夹|Website, Datei oder Ordner|Сайт, файл или папка
+Ne açılsın|What to open|Qué abrir|打开什么|Was geöffnet wird|Что открыть
+Ekran bölümü|Display section|Sección de pantalla|屏幕部分|Bereich Bildschirm|Раздел «Экран»
+Ekran|Display|Pantalla|屏幕|Bildschirm|Экран
+Yalnızca bilgisayar ekranı|PC screen only|Solo la pantalla del PC|仅电脑屏幕|Nur PC-Bildschirm|Только экран компьютера
+Yalnız PC|PC only|Solo PC|仅电脑|Nur PC|Только ПК
+İki ekranda aynı görüntü|The same picture on both screens|La misma imagen en ambas pantallas|两个屏幕显示相同画面|Gleiches Bild auf beiden Bildschirmen|Одно изображение на двух экранах
+Yansıt|Duplicate|Duplicar|复制|Duplizieren|Дублировать
+İki ayrı ekran|Two separate screens|Dos pantallas separadas|两个独立屏幕|Zwei getrennte Bildschirme|Два отдельных экрана
+Genişlet|Extend|Ampliar|扩展|Erweitern|Расширить
+Yalnızca ikinci ekran|Second screen only|Solo la segunda pantalla|仅第二屏幕|Nur zweiter Bildschirm|Только второй экран
+Yalnız 2.|2nd only|Solo 2.ª|仅第二屏|Nur 2.|Только 2-й
+Gece ışığı|Night light|Luz nocturna|夜间模式|Nachtmodus|Ночной свет
+Gece ışığı gücü|Night light strength|Intensidad de luz nocturna|夜间模式强度|Stärke des Nachtmodus|Сила ночного света
+Ses bölümü|Sound section|Sección de sonido|声音部分|Bereich Ton|Раздел «Звук»
+Ses|Sound|Sonido|声音|Ton|Звук
+Ses düzeyi|Volume|Volumen|音量|Lautstärke|Громкость
+Sesi kapat / aç|Mute / unmute|Silenciar / activar sonido|静音 / 取消静音|Ton aus / an|Выключить / включить звук
+Sesi kapat|Mute|Silenciar|静音|Ton aus|Выключить звук
+Mikrofon|Microphone|Micrófono|麦克风|Mikrofon|Микрофон
+Mikrofonu kapat / aç|Mute / unmute microphone|Silenciar / activar micrófono|关闭 / 打开麦克风|Mikrofon aus / an|Выключить / включить микрофон
+Mikrofonu sessize al|Mute microphone|Silenciar micrófono|麦克风静音|Mikrofon aus|Выключить микрофон
+Mikrofon sesi|Microphone volume|Volumen del micrófono|麦克风音量|Mikrofonpegel|Громкость микрофона
+Giriş aygıtı|Input device|Dispositivo de entrada|输入设备|Eingabegerät|Устройство ввода
+Uygulama sesleri|App volumes|Volumen por aplicación|应用音量|App-Lautstärken|Громкость приложений
+Windows ses ayarlarını aç|Open Windows sound settings|Abrir la configuración de sonido de Windows|打开 Windows 声音设置|Windows-Toneinstellungen öffnen|Открыть параметры звука Windows
+Windows ses ayarları|Windows sound settings|Configuración de sonido de Windows|Windows 声音设置|Windows-Toneinstellungen|Параметры звука Windows
+Sistem bölümü|System section|Sección del sistema|系统部分|Bereich System|Раздел «Система»
+Sistem|System|Sistema|系统|System|Система
+İşlemci|Processor|Procesador|处理器|Prozessor|Процессор
+Bellek|Memory|Memoria|内存|Speicher|Память
+Ekran kartı|Graphics card|Tarjeta gráfica|显卡|Grafikkarte|Видеокарта
+Disk|Disk|Disco|磁盘|Datenträger|Диск
+Depolama|Storage|Almacenamiento|存储空间|Speicherplatz|Хранилище
+{0} boş / {1}|{0} free / {1}|{0} libres / {1}|可用 {0} / {1}|{0} frei / {1}|{0} свободно / {1}
+Ağ|Network|Red|网络|Netzwerk|Сеть
+Ağ hızı|Network speed|Velocidad de red|网络速度|Netzwerkgeschwindigkeit|Скорость сети
+Ağ bölümü|Network section|Sección de red|网络部分|Bereich Netzwerk|Раздел «Сеть»
+Gelen|Down|Bajada|下载|Empfang|Приём
+Giden|Up|Subida|上传|Senden|Отдача
+KB/sn|KB/s|KB/s|KB/s|KB/s|КБ/с
+MB/sn|MB/s|MB/s|MB/s|MB/s|МБ/с
+Ağ bağdaştırıcısı açıldığından beri|Since the network adapter was turned on|Desde que se activó el adaptador de red|自网卡启用以来|Seit der Netzwerkadapter eingeschaltet ist|С момента включения сетевого адаптера
+Toplam|Total|Total|总计|Gesamt|Всего
+{0} alındı · {1} gönderildi|{0} received · {1} sent|{0} recibidos · {1} enviados|已接收 {0} · 已发送 {1}|{0} empfangen · {1} gesendet|{0} получено · {1} отправлено
+Yerel IP|Local IP|IP local|本地 IP|Lokale IP|Локальный IP
+bağlı değil|not connected|sin conexión|未连接|nicht verbunden|нет подключения
+İnternet IP'si|Internet IP|IP de internet|公网 IP|Internet-IP|Внешний IP
+soruluyor…|asking…|consultando…|查询中…|wird abgefragt…|запрос…
+alınamadı|not available|no disponible|获取失败|nicht verfügbar|не удалось
+Gizle|Hide|Ocultar|隐藏|Verbergen|Скрыть
+Adresini öğrenmek için Cloudflare'e sorar|Asks Cloudflare for your address|Pregunta a Cloudflare tu dirección|向 Cloudflare 查询你的地址|Fragt Cloudflare nach deiner Adresse|Узнаёт ваш адрес у Cloudflare
+Adres okunamadı.|The address could not be read.|No se pudo leer la dirección.|无法读取地址。|Die Adresse konnte nicht gelesen werden.|Не удалось прочитать адрес.
+Uçan video bölümü|Flying video section|Sección de vídeo flotante|悬浮视频部分|Bereich Schwebendes Video|Раздел «Плавающее видео»
+Uçan video|Flying video|Vídeo flotante|悬浮视频|Schwebendes Video|Плавающее видео
+Tarayıcıda oynayan videoyu her pencerenin üstünde duran küçük bir pencereye alır|Puts the video playing in the browser into a small window that stays on top of all others|Pone el vídeo del navegador en una ventana pequeña siempre visible|将浏览器中播放的视频放入始终置顶的小窗口|Zeigt das im Browser laufende Video in einem kleinen Fenster über allen anderen|Помещает видео из браузера в маленькое окно поверх всех остальных
+Videoyu uçur|Fly the video|Hacer flotar el vídeo|悬浮播放视频|Video schweben lassen|Открепить видео
+Videoyu sayfasına döndür|Return the video to its page|Devolver el vídeo a su página|将视频放回网页|Video auf die Seite zurück|Вернуть видео на страницу
+Videoyu uçur / sayfasına döndür|Fly the video / return it to its page|Hacer flotar el vídeo / devolverlo|悬浮视频 / 放回网页|Video schweben lassen / zurück|Открепить видео / вернуть на страницу
+Boyut|Size|Tamaño|大小|Größe|Размер
+Sol üst köşe|Top left corner|Esquina superior izquierda|左上角|Ecke oben links|Левый верхний угол
+Sağ üst köşe|Top right corner|Esquina superior derecha|右上角|Ecke oben rechts|Правый верхний угол
+Sol alt köşe|Bottom left corner|Esquina inferior izquierda|左下角|Ecke unten links|Левый нижний угол
+Sağ alt köşe|Bottom right corner|Esquina inferior derecha|右下角|Ecke unten rechts|Правый нижний угол
+Opaklık|Opacity|Opacidad|不透明度|Deckkraft|Непрозрачность
+Kısayol tuşu ata|Assign a shortcut|Asignar un atajo|设置快捷键|Kurzbefehl zuweisen|Назначить клавиши
+Oynayan video bulunamadı. Tarayıcıda videoyu başlat, tarayıcı penceresi simge durumunda olmasın.|No playing video found. Start the video in the browser and do not minimize the browser window.|No se encontró ningún vídeo en reproducción. Inicia el vídeo en el navegador y no minimices su ventana.|未找到正在播放的视频。请在浏览器中播放视频，且不要将浏览器窗口最小化。|Kein laufendes Video gefunden. Starte das Video im Browser und minimiere das Browserfenster nicht.|Воспроизводимое видео не найдено. Запустите видео в браузере и не сворачивайте его окно.
+Tarayıcı mini oynatıcıyı açmadı.|The browser did not open its mini player.|El navegador no abrió su minirreproductor.|浏览器没有打开迷你播放器。|Der Browser hat seinen Mini-Player nicht geöffnet.|Браузер не открыл мини-проигрыватель.
+
+# Messages
+Mesaj bölümü|Messages section|Sección de mensajes|消息部分|Bereich Nachrichten|Раздел «Сообщения»
+Mesaj|Messages|Mensajes|消息|Nachrichten|Сообщения
+Eşleşmeyi kaldır|Unpair|Desvincular|取消配对|Kopplung aufheben|Разорвать пару
+Gönder|Send|Enviar|发送|Senden|Послать
+Dosya gönder|Send a file|Enviar un archivo|发送文件|Datei senden|Отправить файл
+Mesaj yaz|Write a message|Escribir un mensaje|输入消息|Nachricht schreiben|Написать сообщение
+Evet, aynı|Yes, the same|Sí, es el mismo|是的，相同|Ja, gleich|Да, тот же
+Hayır|No|No|否|Nein|Нет
+Bilgisayar ekle|Add a computer|Añadir un ordenador|添加电脑|Computer hinzufügen|Добавить компьютер
+Aramayı bitir|Stop searching|Dejar de buscar|停止搜索|Suche beenden|Закончить поиск
+Mesajlaşma açılamadı: {0}|Messages could not be started: {0}|No se pudieron iniciar los mensajes: {0}|无法启动消息功能：{0}|Nachrichten konnten nicht gestartet werden: {0}|Не удалось запустить сообщения: {0}
+Aranıyor… Öbür bilgisayarda da OCP'nin Mesaj modülünü açıp "Bilgisayar ekle"ye bas. Görünmüyorsa Windows Güvenlik Duvarı'nda OCP'ye izin ver.|Searching… On the other computer too, turn on the Messages module of OCP and press "Add a computer". If it does not show up, allow OCP in Windows Firewall.|Buscando… En el otro ordenador, activa también el módulo Mensajes de OCP y pulsa "Añadir un ordenador". Si no aparece, permite OCP en el Firewall de Windows.|正在搜索… 请在另一台电脑上也打开 OCP 的消息模块并点击“添加电脑”。如果没有出现，请在 Windows 防火墙中允许 OCP。|Suche… Schalte auch auf dem anderen Computer das Modul Nachrichten von OCP ein und drücke „Computer hinzufügen“. Erscheint er nicht, erlaube OCP in der Windows-Firewall.|Поиск… На другом компьютере тоже включите модуль «Сообщения» в OCP и нажмите «Добавить компьютер». Если он не появляется, разрешите OCP в брандмауэре Windows.
+Aynı ağdaki bir bilgisayarla yazışmak için önce ikisini eşleştir.|To write to a computer on the same network, pair the two first.|Para escribir a un ordenador de la misma red, primero vincúlalos.|要与同一网络中的电脑通信，请先将两者配对。|Um mit einem Computer im selben Netzwerk zu schreiben, koppele zuerst beide.|Чтобы переписываться с компьютером в той же сети, сначала свяжите их.
+{0} ile eşleş|Pair with {0}|Vincular con {0}|与 {0} 配对|Mit {0} koppeln|Связать с {0}
+{0} yanıt vermedi. Birkaç saniye sonra yeniden dene.|{0} did not answer. Try again in a few seconds.|{0} no respondió. Inténtalo de nuevo en unos segundos.|{0} 没有响应。请几秒后重试。|{0} hat nicht geantwortet. Versuche es in ein paar Sekunden erneut.|{0} не отвечает. Повторите через несколько секунд.
+Ağda|On the network|En la red|在线|Im Netzwerk|В сети
+Şu an ağda görünmüyor|Not on the network right now|Ahora no está en la red|当前不在网络中|Gerade nicht im Netzwerk|Сейчас не в сети
+yeni mesaj|new message|mensaje nuevo|新消息|neue Nachricht|новое сообщение
+{0} ile eşleşme kaldırılsın mı?\n\nBirbirinize yeniden yazmak için tekrar eşleşmeniz gerekir.|Unpair from {0}?\n\nTo write to each other again you will have to pair again.|¿Desvincular {0}?\n\nPara volver a escribiros tendréis que vincularos de nuevo.|要取消与 {0} 的配对吗？\n\n再次通信需要重新配对。|Kopplung mit {0} aufheben?\n\nUm euch wieder zu schreiben, müsst ihr euch neu koppeln.|Разорвать пару с {0}?\n\nЧтобы снова переписываться, нужно будет связаться заново.
+{0} ekranında da bu kod mu yazıyor?|Does {0} show this code too?|¿{0} también muestra este código?|{0} 的屏幕上也显示这个代码吗？|Zeigt {0} auch diesen Code an?|На экране {0} такой же код?
+{0} eşleşmek istiyor|{0} wants to pair|{0} quiere vincularse|{0} 请求配对|{0} möchte sich koppeln|{0} хочет связаться
+Kodu karşılaştırmak için tıkla.|Click to compare the code.|Haz clic para comparar el código.|点击以核对代码。|Klicken, um den Code zu vergleichen.|Щёлкните, чтобы сравнить код.
+Öbür bilgisayarda da onaylanması bekleniyor…|Waiting for the other computer to confirm…|Esperando la confirmación del otro ordenador…|正在等待另一台电脑确认…|Warte auf Bestätigung am anderen Computer…|Ожидание подтверждения на другом компьютере…
+Eşleşme tamamlanmadı.|Pairing was not completed.|La vinculación no se completó.|配对未完成。|Die Kopplung wurde nicht abgeschlossen.|Связывание не завершено.
+Sen|You|Tú|你|Du|Вы
+Gelen mesaj|Received message|Mensaje recibido|收到的消息|Empfangene Nachricht|Полученное сообщение
+Gönderilemedi|Not sent|No enviado|发送失败|Nicht gesendet|Не отправлено
+Gönderilemedi, {0} yanıt vermiyor ya da eşleşmeyi kaldırmış|Not sent, {0} does not answer or has unpaired|No enviado, {0} no responde o se ha desvinculado|发送失败，{0} 没有响应或已取消配对|Nicht gesendet, {0} antwortet nicht oder hat die Kopplung aufgehoben|Не отправлено, {0} не отвечает или разорвал пару
+Gönderilemedi, {0} ağda görünmüyor|Not sent, {0} is not on the network|No enviado, {0} no está en la red|发送失败，{0} 不在网络中|Nicht gesendet, {0} ist nicht im Netzwerk|Не отправлено, {0} не в сети
+Dosya göndermek istiyor: {0} ({1})|Wants to send a file: {0} ({1})|Quiere enviar un archivo: {0} ({1})|想发送文件：{0}（{1}）|Möchte eine Datei senden: {0} ({1})|Хочет отправить файл: {0} ({1})
+Al|Accept|Aceptar|接收|Annehmen|Принять
+Reddet|Decline|Rechazar|拒绝|Ablehnen|Отклонить
+Vazgeç|Cancel|Cancelar|取消|Abbrechen|Отмена
+Klasörde göster|Show in folder|Mostrar en la carpeta|在文件夹中显示|Im Ordner zeigen|Показать в папке
+Gönderiliyor|Sending|Enviando|正在发送|Wird gesendet|Отправка
+Alınıyor|Receiving|Recibiendo|正在接收|Wird empfangen|Получение
+gönderildi|sent|enviado|已发送|gesendet|отправлено
+İndirilenler\OCP klasöründe|in Downloads\OCP|en Descargas\OCP|已存入 下载\OCP|in Downloads\OCP|в папке Загрузки\OCP
+Alınmadı|Declined|Rechazado|已拒绝|Abgelehnt|Отклонено
+Tamamlanamadı|Not completed|No completado|未完成|Nicht abgeschlossen|Не завершено
+Karşı tarafın onayı bekleniyor|Waiting for the other side to accept|Esperando a que la otra parte acepte|等待对方接收|Warte auf Annahme der Gegenseite|Ожидание согласия получателя
+alınsın mı?|accept?|¿aceptar?|接收吗？|annehmen?|принять?
+Hangi dosyalar gönderilsin?|Which files should be sent?|¿Qué archivos quieres enviar?|要发送哪些文件？|Welche Dateien sollen gesendet werden?|Какие файлы отправить?
+Bağlantı kurulamadı.|Could not connect.|No se pudo conectar.|无法连接。|Verbindung fehlgeschlagen.|Не удалось подключиться.
+Adsız bilgisayar|Unnamed computer|Ordenador sin nombre|未命名的电脑|Unbenannter Computer|Компьютер без имени
+Bu bilgisayar ağda görünmüyor.|This computer is not on the network.|Este ordenador no está en la red.|这台电脑不在网络中。|Dieser Computer ist nicht im Netzwerk.|Этого компьютера нет в сети.
+
+# The settings window
+OCP ayarları|OCP settings|Ajustes de OCP|OCP 设置|OCP-Einstellungen|Настройки OCP
+Kapat|Close|Cerrar|关闭|Schließen|Закрыть
+Panel|Panel|Panel|面板|Panel|Панель
+2 sütun|2 columns|2 columnas|2 列|2 Spalten|2 столбца
+3 sütun|3 columns|3 columnas|3 列|3 Spalten|3 столбца
+4 sütun|4 columns|4 columnas|4 列|4 Spalten|4 столбца
+Modüller|Modules|Módulos|模块|Module|Модули
+Ortaya sürükle ya da düğmesiyle aç, kapat.|Drag to the middle, or turn on and off with the switch.|Arrastra al centro o activa y desactiva con el interruptor.|拖到中间，或用开关打开、关闭。|In die Mitte ziehen oder mit dem Schalter ein- und ausschalten.|Перетащите в середину или включайте переключателем.
+Tema|Theme|Tema|主题|Design|Тема
+Açık|Light|Claro|浅色|Hell|Светлая
+Koyu|Dark|Oscuro|深色|Dunkel|Тёмная
+Kendi temam|My theme|Mi tema|我的主题|Eigenes|Своя
+Dil|Language|Idioma|语言|Sprache|Язык
+OCP bu dilde yeniden açılır|OCP restarts in this language|OCP se reinicia en este idioma|OCP 将以此语言重新启动|OCP startet in dieser Sprache neu|OCP перезапустится на этом языке
+Arka plan|Background|Fondo|背景|Hintergrund|Фон
+Kutular|Boxes|Cuadros|方框|Kästen|Блоки
+Yazı|Text|Texto|文字|Schrift|Текст
+Vurgu|Accent|Énfasis|强调色|Akzent|Акцент
+Rengi değiştir|Change the colour|Cambiar el color|更改颜色|Farbe ändern|Изменить цвет
+Yerleşim|Layout|Disposición|布局|Anordnung|Расположение
+Sürükleyerek yerini değiştir, köşesinden ya da kenarından tutup boyutlandır. Klavyeyle: Ctrl + yön tuşları taşır, Shift de basılıysa boyutlandırır.|Drag to move, pull a corner or side to resize. By keyboard: Ctrl + arrow keys move, with Shift they resize.|Arrastra para mover, tira de la esquina o del borde para cambiar el tamaño. Con el teclado: Ctrl + flechas mueve, con Mayús cambia el tamaño.|拖动可移动，拉动角或边可调整大小。键盘：Ctrl + 方向键移动，加按 Shift 调整大小。|Ziehen verschiebt, an Ecke oder Rand ziehen ändert die Größe. Mit der Tastatur: Strg + Pfeiltasten verschieben, mit Umschalt Größe ändern.|Перетаскивайте, чтобы переместить, тяните за угол или край, чтобы изменить размер. С клавиатуры: Ctrl + стрелки перемещают, с Shift меняют размер.
+Renk|Colour|Color|颜色|Farbe|Цвет
+Genişlik|Width|Ancho|宽度|Breite|Ширина
+Yeri|Place|Lugar|位置|Ort|Место
+Panelde|On the panel|En el panel|在面板上|Im Panel|На панели
+Masaüstünde|On the desktop|En el escritorio|在桌面上|Auf dem Desktop|На рабочем столе
+Grafik|Graph|Gráfico|图表|Diagramm|График
+Çizgi|Line|Línea|折线|Linie|Линия
+Çubuk|Bars|Barras|柱状|Balken|Столбцы
+Yok|None|Ninguno|无|Keins|Нет
+İçindekiler|Contents|Contenido|内容|Inhalt|Содержимое
+{0} modülü|{0} module|Módulo {0}|{0}模块|Modul {0}|Модуль «{0}»
+seçili|selected|seleccionado|已选择|ausgewählt|выбрано
+Temanın rengi|The theme's colour|Color del tema|主题颜色|Farbe des Designs|Цвет темы
+Mavi|Blue|Azul|蓝色|Blau|Синий
+Yeşil|Green|Verde|绿色|Grün|Зелёный
+Mor|Purple|Morado|紫色|Lila|Фиолетовый
+Turuncu|Orange|Naranja|橙色|Orange|Оранжевый
+Pembe|Pink|Rosa|粉色|Rosa|Розовый
+Sarı|Yellow|Amarillo|黄色|Gelb|Жёлтый
+DPI ayarı|DPI|Ajuste de DPI|DPI 设置|DPI-Einstellung|Настройка DPI
+Tekrar hızı|Repeat speed|Velocidad de repetición|重复速度|Wiederholrate|Скорость повтора
+Tekrar gecikmesi|Repeat delay|Retardo de repetición|重复延迟|Verzögerung|Задержка повтора
+Kısayol listesi|Shortcut list|Lista de atajos|快捷键列表|Liste der Kurzbefehle|Список сочетаний
+Yeni kısayol ekleme|Adding shortcuts|Añadir atajos|添加快捷键|Kurzbefehle hinzufügen|Добавление сочетаний
+Parlaklık|Brightness|Brillo|亮度|Helligkeit|Яркость
+Yansıt / genişlet|Duplicate / extend|Duplicar / ampliar|复制 / 扩展|Duplizieren / erweitern|Дублировать / расширить
+Çıkış aygıtı|Output device|Dispositivo de salida|输出设备|Ausgabegerät|Устройство вывода
+Gelen hız|Download speed|Velocidad de bajada|下载速度|Empfangsrate|Скорость приёма
+Giden hız|Upload speed|Velocidad de subida|上传速度|Senderate|Скорость отдачи
+Köşe|Corner|Esquina|角落|Ecke|Угол
+Kısayol tuşu|Shortcut key|Tecla de atajo|快捷键|Kurzbefehl|Клавиша
+Yazışma|Conversation|Conversación|对话|Unterhaltung|Переписка
+Bilgisayar ekleme|Adding computers|Añadir ordenadores|添加电脑|Computer hinzufügen|Добавление компьютеров
+
+# Devices and problems
+{0} açılamadı.|{0} could not be turned on.|No se pudo activar {0}.|无法启用 {0}。|{0} konnte nicht aktiviert werden.|Не удалось включить {0}.
+Sistem sesleri|System sounds|Sonidos del sistema|系统声音|Systemtöne|Системные звуки
+Adsız aygıt|Unnamed device|Dispositivo sin nombre|未命名的设备|Unbenanntes Gerät|Устройство без имени
+{0} pil bilgisini vermedi ({1}).|{0} did not report its battery ({1}).|{0} no informó de su batería ({1}).|{0} 未提供电量信息（{1}）。|{0} hat keinen Akkustand gemeldet ({1}).|{0} не сообщает заряд батареи ({1}).
+Logitech mouse cevap vermedi. Uyuduysa oynatıp tekrar dene.|The Logitech mouse did not answer. If it is asleep, move it and try again.|El ratón Logitech no respondió. Si está en reposo, muévelo e inténtalo de nuevo.|罗技鼠标没有响应。如果它已休眠，请移动后重试。|Die Logitech-Maus hat nicht geantwortet. Falls sie schläft, bewege sie und versuche es erneut.|Мышь Logitech не ответила. Если она спит, подвигайте её и повторите.
+SteelSeries mouse bulunamadı.|No SteelSeries mouse found.|No se encontró ningún ratón SteelSeries.|未找到赛睿鼠标。|Keine SteelSeries-Maus gefunden.|Мышь SteelSeries не найдена.
+Mouse'a ulaşılamadı. SteelSeries GG açıksa kapatıp tekrar dene.|The mouse could not be reached. If SteelSeries GG is running, close it and try again.|No se pudo acceder al ratón. Si SteelSeries GG está abierto, ciérralo e inténtalo de nuevo.|无法访问鼠标。如果 SteelSeries GG 正在运行，请关闭后重试。|Die Maus ist nicht erreichbar. Falls SteelSeries GG läuft, schließe es und versuche es erneut.|Нет доступа к мыши. Если запущена SteelSeries GG, закройте её и повторите.
+Mouse beklenmeyen bir DPI tablosu gönderdi.|The mouse sent an unexpected DPI table.|El ratón envió una tabla de DPI inesperada.|鼠标返回了意外的 DPI 表。|Die Maus hat eine unerwartete DPI-Tabelle gesendet.|Мышь прислала неожиданную таблицу DPI.
+Mouse'un etkin DPI kademesi bulunamadı.|The active DPI stage of the mouse was not found.|No se encontró el nivel de DPI activo del ratón.|未找到鼠标当前的 DPI 档位。|Die aktive DPI-Stufe der Maus wurde nicht gefunden.|Активная ступень DPI мыши не найдена.
+Bluetooth ile bağlı Razer mouse bulunamadı.|No Razer mouse connected by Bluetooth was found.|No se encontró ningún ratón Razer conectado por Bluetooth.|未找到通过蓝牙连接的雷蛇鼠标。|Keine per Bluetooth verbundene Razer-Maus gefunden.|Мышь Razer, подключённая по Bluetooth, не найдена.
+Mouse'u şu an başka bir program kullanıyor, tekrar dene.|Another program is using the mouse right now, try again.|Otro programa está usando el ratón, inténtalo de nuevo.|另一个程序正在使用鼠标，请重试。|Ein anderes Programm benutzt gerade die Maus, versuche es erneut.|Мышь сейчас занята другой программой, повторите.
+Mouse yanıt vermiyor ({0}).|The mouse does not answer ({0}).|El ratón no responde ({0}).|鼠标没有响应（{0}）。|Die Maus antwortet nicht ({0}).|Мышь не отвечает ({0}).
+Mouse zamanında yanıt vermedi.|The mouse did not answer in time.|El ratón no respondió a tiempo.|鼠标未及时响应。|Die Maus hat nicht rechtzeitig geantwortet.|Мышь не ответила вовремя.
+Mouse komutu reddetti.|The mouse refused the command.|El ratón rechazó la orden.|鼠标拒绝了命令。|Die Maus hat den Befehl abgelehnt.|Мышь отклонила команду.
+Mouse ile iletişim kurulamadı ({0}).|Could not talk to the mouse ({0}).|No se pudo comunicar con el ratón ({0}).|无法与鼠标通信（{0}）。|Keine Verbindung zur Maus ({0}).|Нет связи с мышью ({0}).
+Mouse {0} DPI'da kaldı.|The mouse stayed at {0} DPI.|El ratón se quedó en {0} DPI.|鼠标仍为 {0} DPI。|Die Maus blieb bei {0} DPI.|Мышь осталась на {0} DPI.
+aygıt yok|no device|sin dispositivo|无设备|kein Gerät|нет устройства
+{0} sesini kapat|Mute {0}|Silenciar {0}|将 {0} 静音|{0} stumm schalten|Выключить звук {0}
+{0} sesi|{0} volume|Volumen de {0}|{0} 音量|Lautstärke von {0}|Громкость {0}
+{0} parlaklığı|{0} brightness|Brillo de {0}|{0} 亮度|Helligkeit von {0}|Яркость {0}
+Kapalı: {0}|Off: {0}|Desactivado: {0}|已关闭：{0}|Aus: {0}|Выключено: {0}
+Windows'ta devre dışı. Tıklayınca açılır ve seçilir.|Disabled in Windows. Clicking turns it on and selects it.|Desactivado en Windows. Al hacer clic se activa y se selecciona.|已在 Windows 中禁用。点击即可启用并选择。|In Windows deaktiviert. Ein Klick aktiviert und wählt es.|Отключено в Windows. Щелчок включит и выберет его.
+{0} parlaklık komutuna yanıt vermedi.|{0} did not answer the brightness command.|{0} no respondió a la orden de brillo.|{0} 没有响应亮度命令。|{0} hat nicht auf den Helligkeitsbefehl reagiert.|{0} не отвечает на команду яркости.
+Dizüstü ekranı|Laptop screen|Pantalla del portátil|笔记本屏幕|Laptop-Bildschirm|Экран ноутбука
+Gece ışığı bu Windows'ta bulunamadı.|Night light was not found in this Windows.|No se encontró la luz nocturna en este Windows.|在此 Windows 中未找到夜间模式。|Der Nachtmodus wurde in diesem Windows nicht gefunden.|Ночной свет в этой Windows не найден.
+Windows'un gece ışığı ayarı tanınmadı, değiştirilmedi.|The night light setting of Windows was not recognized and was left as it is.|No se reconoció el ajuste de luz nocturna de Windows y no se cambió.|无法识别 Windows 的夜间模式设置，未作更改。|Die Nachtmodus-Einstellung von Windows wurde nicht erkannt und nicht geändert.|Настройка ночного света Windows не распознана и не изменена.
+
+# Shortcuts
+Şimdi tuşlara bas… (Esc: vazgeç)|Press the keys now… (Esc: cancel)|Pulsa ahora las teclas… (Esc: cancelar)|现在按下按键…（Esc：取消）|Jetzt Tasten drücken… (Esc: abbrechen)|Нажмите клавиши… (Esc: отмена)
+Kısayol neyi açsın?|What should the shortcut open?|¿Qué debe abrir el atajo?|快捷键打开什么？|Was soll der Kurzbefehl öffnen?|Что открывать по сочетанию?
+Önce "Tuş seç"e basıp tuşları seç.|First press "Choose keys" and choose the keys.|Primero pulsa "Elegir teclas" y elige las teclas.|请先点击“选择按键”并选择按键。|Drücke zuerst „Tasten wählen“ und wähle die Tasten.|Сначала нажмите «Выбрать клавиши» и выберите клавиши.
+{0} başka bir programda kullanılıyor, başka tuş seç.|{0} is used by another program, choose other keys.|{0} lo usa otro programa, elige otras teclas.|{0} 已被其他程序使用，请选择其他按键。|{0} wird von einem anderen Programm benutzt, wähle andere Tasten.|{0} используется другой программой, выберите другие клавиши.
+{0} şu an başka bir programda kullanılıyor.|{0} is used by another program right now.|{0} lo está usando otro programa.|{0} 当前被其他程序使用。|{0} wird gerade von einem anderen Programm benutzt.|{0} сейчас используется другой программой.
+Kısayolu sil|Delete the shortcut|Eliminar el atajo|删除快捷键|Kurzbefehl löschen|Удалить сочетание
+Kısayol çalışmadı|The shortcut did not work|El atajo no funcionó|快捷键未能执行|Der Kurzbefehl hat nicht funktioniert|Сочетание не сработало
+Ne açılacağını yaz ya da dosya seç: site, program, script, ses, video, klasör.|Type what to open or choose a file: site, program, script, sound, video, folder.|Escribe qué abrir o elige un archivo: sitio, programa, script, sonido, vídeo, carpeta.|输入要打开的内容或选择文件：网站、程序、脚本、声音、视频、文件夹。|Gib ein, was geöffnet werden soll, oder wähle eine Datei: Website, Programm, Skript, Ton, Video, Ordner.|Введите, что открыть, или выберите файл: сайт, программа, скрипт, звук, видео, папка.
+Bu tuş yazı yazarken lazım. Ctrl ya da Alt ile birlikte bas.|This key is needed for typing. Press it together with Ctrl or Alt.|Esta tecla se necesita para escribir. Púlsala junto con Ctrl o Alt.|此键用于输入文字。请与 Ctrl 或 Alt 一起按。|Diese Taste wird zum Schreiben gebraucht. Drücke sie zusammen mit Strg oder Alt.|Эта клавиша нужна для набора текста. Нажмите её вместе с Ctrl или Alt.
+{0} AltGr ile karakter yazıyor, başka bir tuş seç.|{0} types a character with AltGr, choose another key.|{0} escribe un carácter con AltGr, elige otra tecla.|{0} 与 AltGr 组合会输入字符，请选择其他按键。|{0} schreibt mit AltGr ein Zeichen, wähle eine andere Taste.|{0} вводит символ с AltGr, выберите другую клавишу.
+Orta tuş|Middle button|Botón central|中键|Mittlere Taste|Средняя кнопка
+Mouse geri|Mouse back|Ratón atrás|鼠标后退键|Maus zurück|Мышь «Назад»
+Mouse ileri|Mouse forward|Ratón adelante|鼠标前进键|Maus vorwärts|Мышь «Вперёд»
+Boşluk|Space|Espacio|空格|Leertaste|Пробел
+Geri|Back|Atrás|后退|Zurück|Назад
+İleri|Forward|Adelante|前进|Vorwärts|Вперёд
+Yenile|Refresh|Actualizar|刷新|Aktualisieren|Обновить
+Durdur|Stop|Detener|停止|Stopp|Стоп
+Ara|Search|Buscar|搜索|Suchen|Поиск
+Sık kullanılanlar|Favourites|Favoritos|收藏夹|Favoriten|Избранное
+Ana sayfa|Home page|Página de inicio|主页|Startseite|Домашняя страница
+Ses kapat|Mute key|Silencio|静音键|Stumm|Без звука
+Ses kıs|Volume down|Bajar volumen|音量减|Leiser|Тише
+Ses aç|Volume up|Subir volumen|音量加|Lauter|Громче
+Sonraki parça|Next track|Pista siguiente|下一曲|Nächster Titel|Следующий трек
+Önceki parça|Previous track|Pista anterior|上一曲|Voriger Titel|Предыдущий трек
+Medya durdur|Stop media|Detener multimedia|停止播放|Medien stoppen|Остановить медиа
+Oynat/Duraklat|Play/Pause|Reproducir/Pausar|播放/暂停|Wiedergabe/Pause|Пуск/Пауза
+Posta|Mail|Correo|邮件|E-Mail|Почта
+Medya|Media|Multimedia|媒体|Medien|Медиа
+Bilgisayar|Computer|Equipo|计算机|Computer|Компьютер
+Hesap makinesi|Calculator|Calculadora|计算器|Rechner|Калькулятор
+
+# Updates and the tray icon
+Denetleniyor…|Checking…|Comprobando…|正在检查…|Wird geprüft…|Проверка…
+OCP {0} çıktı, sende {1} var. Şimdi güncelleyeyim mi?\n\nOCP kapanıp yeniden açılır, ayarların ve kısayolların kalır.|OCP {0} is out, you have {1}. Update now?\n\nOCP closes and opens again, your settings and shortcuts stay.|Ha salido OCP {0}, tienes {1}. ¿Actualizar ahora?\n\nOCP se cierra y se vuelve a abrir, tus ajustes y atajos se conservan.|OCP {0} 已发布，你当前的版本是 {1}。现在更新吗？\n\nOCP 会关闭并重新打开，设置和快捷键将保留。|OCP {0} ist da, du hast {1}. Jetzt aktualisieren?\n\nOCP wird geschlossen und neu geöffnet, deine Einstellungen und Kurzbefehle bleiben.|Вышла OCP {0}, у вас {1}. Обновить сейчас?\n\nOCP закроется и откроется снова, настройки и сочетания сохранятся.
+Güncellenemedi: {0}|Could not update: {0}|No se pudo actualizar: {0}|更新失败：{0}|Aktualisierung fehlgeschlagen: {0}|Не удалось обновить: {0}
+OCP {0} sürümüne güncelle|Update to OCP {0}|Actualizar a OCP {0}|更新到 OCP {0}|Auf OCP {0} aktualisieren|Обновить до OCP {0}
+Güncellemeleri denetle (sende {0} var)|Check for updates (you have {0})|Buscar actualizaciones (tienes {0})|检查更新（当前为 {0}）|Nach Updates suchen (du hast {0})|Проверить обновления (у вас {0})
+{0} hazır|{0} is ready|{0} disponible|{0} 可用|{0} verfügbar|Доступна {0}
+{0} güncel|{0} is up to date|{0} al día|{0} 已是最新|{0} ist aktuell|{0} — последняя
+İndiriliyor…|Downloading…|Descargando…|正在下载…|Wird geladen…|Загрузка…
+İndirilen dosya beklenen sürüm değil.|The downloaded file is not the expected version.|El archivo descargado no es la versión esperada.|下载的文件不是预期的版本。|Die geladene Datei ist nicht die erwartete Version.|Загруженный файл не той версии.
+Çıkış|Exit|Salir|退出|Beenden|Выход

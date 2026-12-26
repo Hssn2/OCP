@@ -1,0 +1,24 @@
+# Pushing a tag like v1.0.1 builds OCP.exe and publishes it; installed copies then offer the update.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v7
+      - run: .\build.ps1
+      - run: .\test.ps1
+      - name: Check that the tag matches the version in Update.cs
+        run: |
+          $version = 'v' + [Reflection.AssemblyName]::GetAssemblyName("$PWD\OCP.exe").Version.ToString(3)
+          if ($version -ne $env:GITHUB_REF_NAME) { throw "Update.cs: $version, tag: $env:GITHUB_REF_NAME" }
+      - run: gh release create $env:GITHUB_REF_NAME OCP.exe --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
