@@ -15,7 +15,8 @@ public class LanTest
     class Computer
     {
         public Lan Lan;
-        public string Code, Text, Ended;
+        public string Code, Text, Ended, InGroup;
+        public string[] Groups;
         public bool SaysSame = true, TakesFiles = true;
         public Transfer Came;
 
@@ -42,10 +43,11 @@ public class LanTest
 
         void Start(Peer[] paired)
         {
-            Lan = new Lan(me, name, paired, Address) { Folder = Path.Combine(folder, name) };
+            Lan = new Lan(me, name, paired, Address, Groups) { Folder = Path.Combine(folder, name) };
             Lan.CodeShown = (who, code) => { Code = code; return Task.FromResult(SaysSame); };
-            Lan.FileOffered = (from, file) => { Came = file; return Task.FromResult(TakesFiles); };
+            Lan.FileOffered = (from, group, file) => { Came = file; return Task.FromResult(TakesFiles); };
             Lan.TextCame += (from, text) => Text = from.Name + ": " + text;
+            Lan.GroupTextCame += (from, group, text) => InGroup += group.Name + "/" + from.Name + ": " + text + ";";
             Lan.PairingEnded += done => Ended = done.ToString();
         }
 
@@ -54,6 +56,12 @@ public class LanTest
             var old = Lan;
             old.Dispose();
             Start(paired);
+        }
+
+        public void Restart(string[] groups, params Peer[] paired)
+        {
+            Groups = groups;
+            Restart(paired);
         }
 
         public Peer Sees(Computer other, bool pairing)
@@ -205,6 +213,64 @@ public class LanTest
             d.Lan.Heard("OCP1 " + e.Lan.Id + " " + g.Lan.ListensAt + " 0 ", g.Address);
             System.Threading.Thread.Sleep(500);
             Check(!d.Finds(e).Online && d.Finds(e).At.Equals(real), "a borrowed id is neither online nor believed");
+
+            // A group: its owner is paired with both members, they are not paired with each other.
+            Computer o = new Computer("oya", folder), p = new Computer("pelin", folder), q = new Computer("rana", folder), r = new Computer("suat", folder);
+            all.AddRange(new[] { o, p, q, r });
+            Func<Computer, string, Peer> pairedWith = (who, name) => new Peer { Id = who.Lan.Id, Name = name, Paired = true };
+            o.Restart(pairedWith(p, "pelin"), pairedWith(q, "rana"));
+            p.Restart(pairedWith(o, "oya"));
+            q.Restart(pairedWith(o, "oya"), pairedWith(r, "suat"));
+            r.Restart(pairedWith(q, "rana"));
+            var around = Lan.Neighbours(IPAddress.Parse("127.0.0.1"), IPAddress.Parse("255.255.255.240"));
+            Action meet = () => { foreach (var one in new[] { o, p, q, r }) one.Lan.Call(around); };
+            meet();
+            Until(() => o.Finds(p).Online && o.Finds(q).Online && q.Finds(r).Online, "the pairs see each other");
+            var made = o.Lan.Make(null, "ofis", new[] { p.Lan.Id, q.Lan.Id });
+            Until(() => p.Lan.Groups().Count == 1 && q.Lan.Groups().Count == 1, "both hear of the group");
+            Check(p.Lan.Groups()[0].Name == "ofis" && p.Lan.Groups()[0].Members[q.Lan.Id] == "rana" && p.Finds(q) == null, "they know each other in it, but are not paired");
+            meet();
+            Func<Computer, Computer, Peer> member = (one, other) => one.Lan.Everyone().Find(x => x.Id == other.Lan.Id);
+            Until(() => member(p, q).Online && member(q, p).Online, "members find each other");
+            string first = Guid.NewGuid().ToString("N");
+            p.Lan.Send(member(p, q), made.Id, first, "gruba selam");
+            p.Lan.Send(member(p, q), made.Id, first, "gruba selam");
+            Check(q.InGroup == "ofis/pelin: gruba selam;", "group message, once: " + q.InGroup);
+            Check(Fails(() => p.Lan.Send(member(p, q), "özel")) && q.Text == null, "nothing outside the group");
+            Check(Fails(() => r.Lan.Send(r.Finds(q), made.Id, Guid.NewGuid().ToString("N"), "ben de")) && q.InGroup.IndexOf("ben de") < 0, "somebody outside cannot write into it");
+            Check(Fails(() => p.Lan.Make(made.Id, "benim", new[] { q.Lan.Id })), "only the owner changes it");
+            var note = Path.Combine(folder, "not.txt");
+            File.WriteAllText(note, "grup dosyası");
+            var shared = new Transfer { Name = "not.txt" };
+            p.Lan.Send(member(p, q), note, shared, made.Id);
+            Check(shared.State == TransferState.Done && File.ReadAllText(q.Came.SavedAs) == "grup dosyası", "group file");
+            var direct = new Transfer { Name = "not.txt" };
+            p.Lan.Send(member(p, q), note, direct);
+            Check(direct.State == TransferState.Failed, "no file outside the group");
+
+            // Kept over a restart, and what was missed meanwhile is told later.
+            var kept = q.Lan.SavedGroups();
+            Check(kept.Length == 1 && Group.Load(kept[0]).Save() == kept[0] && Group.Load("bozuk\tsatır") == null, "saved and loaded");
+            q.Lan.Dispose();
+            o.Lan.Make(made.Id, "ofis 2", new[] { p.Lan.Id });
+            Until(() => p.Lan.Groups()[0].Name == "ofis 2" && member(p, q) == null, "the other member hears of the change");
+            q.Groups = kept;
+            q.Restart(pairedWith(o, "oya"));
+            Check(q.Lan.Groups().Count == 1, "does not know yet that it is out");
+            Check(Fails(() => q.Lan.Send(new Peer { Id = p.Lan.Id, At = new IPEndPoint(p.Address, p.Lan.ListensAt) }, made.Id, Guid.NewGuid().ToString("N"), "hâlâ buradayım")) && p.InGroup == null, "and cannot write any more");
+            o.Restart(o.Lan.SavedGroups(), pairedWith(p, "pelin"), pairedWith(q, "rana"));
+            meet();
+            Until(() => q.Lan.Groups().Count == 0, "hears that it is out");
+            Until(() => o.Lan.SavedGroups()[0].IndexOf("-" + q.Lan.Id) < 0, "which is then settled");
+
+            Until(() => p.Finds(o).Online, "the owner is there");
+            p.Lan.Leave(p.Lan.Groups()[0]);
+            Check(p.Lan.Groups().Count == 0, "left at once");
+            Until(() => o.Lan.Groups()[0].Members.Count == 1 && p.Lan.SavedGroups().Length == 0, "the owner hears of it");
+            o.Lan.Make(made.Id, "ofis 3", new[] { p.Lan.Id });
+            Until(() => p.Lan.Groups().Count == 1, "invited again");
+            o.Lan.Leave(o.Lan.Groups()[0]);
+            Until(() => p.Lan.Groups().Count == 0 && o.Lan.SavedGroups().Length == 0, "closed for everybody");
 
             var bytes = new byte[3000001];
             new Random(1).NextBytes(bytes);

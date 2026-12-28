@@ -629,6 +629,21 @@
                   </o:Even>
                 </StackPanel>
               </Border>
+              <Border x:Name="ChatGrouping" CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource Accent}" Background="{DynamicResource Control}" Padding="12,10" Margin="0,0,0,8" Visibility="Collapsed">
+                <StackPanel>
+                  <TextBlock Text="Grubun adı" Margin="0,0,0,5"/>
+                  <Border CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Control}" Height="30">
+                    <TextBox x:Name="ChatGroupName" Background="Transparent" MaxLength="40" BorderThickness="0" Padding="6,0" VerticalContentAlignment="Center" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}" SelectionBrush="{DynamicResource Accent}" AutomationProperties.Name="Grubun adı"/>
+                  </Border>
+                  <TextBlock Text="Kimler olsun?" Margin="0,10,0,6"/>
+                  <StackPanel x:Name="ChatGroupWho"/>
+                  <TextBlock Text="Üyeler birbiriyle eşleşmemiş olsa da bu grupta yazışır. Hepsinde OCP 1.3 veya üstü olmalı." FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,4,0,8"/>
+                  <o:Even Margin="-3,0">
+                    <Button x:Name="ChatGroupSave" Tag="selected" Content="Kaydet"/>
+                    <Button x:Name="ChatGroupCancel" Content="Vazgeç"/>
+                  </o:Even>
+                </StackPanel>
+              </Border>
               <StackPanel x:Name="ChatItemTalk">
                 <StackPanel x:Name="ChatTalk" Visibility="Collapsed">
                   <DockPanel>
@@ -640,7 +655,7 @@
                     </Button>
                     <WrapPanel x:Name="ChatPeers" Margin="-3,0,0,0"/>
                   </DockPanel>
-                  <TextBlock x:Name="ChatAbout" FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,0,0,6"/>
+                  <TextBlock x:Name="ChatAbout" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,0,0,6"/>
                   <Border CornerRadius="6" Background="{DynamicResource Control}" Margin="0,0,0,6">
                     <ScrollViewer x:Name="ChatScroll" Height="200" VerticalScrollBarVisibility="Auto" Focusable="False" Padding="8,8,8,2">
                       <StackPanel x:Name="ChatLines"/>
@@ -691,6 +706,7 @@
                   </DockPanel>
                 </StackPanel>
                 <Button x:Name="ChatAdd" Margin="0" Content="Bilgisayar ekle"/>
+                <Button x:Name="ChatGroup" Margin="0,6,0,0" Content="Grup kur" Visibility="Collapsed"/>
               </StackPanel>
               </StackPanel>
             </StackPanel>

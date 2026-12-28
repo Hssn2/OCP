@@ -20,8 +20,8 @@ using Path = System.IO.Path;
 
 public class Waiting
 {
-    public string To, Text; // the id of the peer
-    public bool Sending;
+    public string To, Text, Group, Number; // To: the id of the peer; Group is null when it is only for that one
+    public bool Sending, Arrived;
     public Action<string> Show; // why it is still here; null when it has arrived
 }
 
@@ -112,6 +112,11 @@ public class Chat
     Lan lan;
     bool starting;
     Peer selected;
+    Group group; // the open one, then "selected" is null
+    string Current { get { return group != null ? group.Id : selected != null ? selected.Id : null; } }
+    string editing; // the id of the group in the editor, null for a new one
+    string savedGroups = "";
+    readonly HashSet<string> joined = new HashSet<string>(); // groups seen before
     TaskCompletionSource<bool> codeAnswer;
     string shown;
 
@@ -136,15 +141,19 @@ public class Chat
         Find<Button>("ChatYes").Click += (s, e) => AnswerCode(true);
         Find<Button>("ChatNo").Click += (s, e) => AnswerCode(false);
         Find<Button>("ChatSend").Click += (s, e) => SendText();
-        Find<Button>("ChatFile").Click += (s, e) => { if (selected != null) SendFiles(selected, this.pickFiles()); };
+        Find<Button>("ChatFile").Click += (s, e) => { if (Current != null) SendFiles(this.pickFiles()); };
         Find<Button>("ChatForget").Click += (s, e) => Forget();
         text.KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Enter) SendText(); };
         Find<Button>("ChatLook").Click += (s, e) => Look();
         Find<TextBox>("ChatAddress").KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Enter) Look(); };
-        Find<Button>("ChatRename").Click += (s, e) => { if (selected != null) AskName(false); };
+        Find<Button>("ChatRename").Click += (s, e) => { if (group != null) EditGroup(group); else if (selected != null) AskName(false); };
         Find<Button>("ChatGivenSave").Click += (s, e) => Rename();
         Find<Button>("ChatGivenCancel").Click += (s, e) => Find<Border>("ChatNaming").Visibility = Visibility.Collapsed;
         Find<TextBox>("ChatGiven").KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Enter) Rename(); };
+        Find<Button>("ChatGroup").Click += (s, e) => EditGroup(null);
+        Find<Button>("ChatGroupSave").Click += (s, e) => SaveGroup();
+        Find<Button>("ChatGroupCancel").Click += (s, e) => Find<Border>("ChatGrouping").Visibility = Visibility.Collapsed;
+        Find<TextBox>("ChatGroupName").KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Enter) SaveGroup(); };
         Find<Button>("ChatUnlock").Click += (s, e) => EnterPin();
         Find<Button>("ChatPinForgot").Click += (s, e) => StartOver();
         foreach (var box in new[] { "ChatPin", "ChatPinAgain" }) Find<PasswordBox>(box).KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Enter) EnterPin(); };
@@ -191,13 +200,17 @@ public class Chat
         {
             var known = Known();
             var saved = Registry.GetValue(Popup.OwnKey, "ChatCertificate", null) as byte[];
+            var groups = Registry.GetValue(Popup.OwnKey, "Groups", null) as string[];
             var folder = Path.Combine(Downloads(), "OCP");
             started = await Task.Run(() => // making a key takes a moment, the first time
             {
                 var me = Lan.Certificate(KeyName, saved);
                 Registry.SetValue(Popup.OwnKey, "ChatCertificate", me.RawData);
-                return new Lan(me, Environment.MachineName, known, IPAddress.Any) { Folder = folder, CodeShown = ShowCode, FileOffered = OfferFile };
+                return new Lan(me, Environment.MachineName, known, IPAddress.Any, groups) { Folder = folder, CodeShown = ShowCode, FileOffered = OfferFile };
             });
+            foreach (var peer in started.Everyone().Where(p => p.At == null)) peer.At = Address(Registry.GetValue(AddressKey, peer.Id, null) as string);
+            joined.UnionWith(started.Groups().Select(g => g.Id));
+            started.GroupTextCame += (from, to, words) => OnScreen(() => { Add(to.Id, Bubble(words, false, from.Called)); Tell(to.Id, Lang.T("Yeni mesajın var")); });
             started.TextCame += (from, words) => OnScreen(() => Came(from, words));
             started.PairingEnded += paired => OnScreen(() => EndPairing(paired));
             started.Changed += () => OnScreen(Show);
@@ -268,7 +281,7 @@ public class Chat
         if (unlockedIn == window) unlockedIn = null; // that one hides when it is left
         else unlockedIn.Deactivated += Left;
         Show();
-        if (selected != null) text.Focus();
+        if (Current != null) text.Focus();
     }
 
     void ShowLock()
@@ -325,9 +338,15 @@ public class Chat
     // Without the pairings too, otherwise anybody could set a new PIN and write in the user's name.
     void StartOver()
     {
-        if (!sure(Lang.T("Baştan başlansın mı?\n\nSohbetler ve eşleşmeler silinir, yeni bir PIN oluşturursun."))) return;
+        if (!sure(Lang.T("Baştan başlansın mı?\n\nSohbetler, gruplar ve eşleşmeler silinir, yeni bir PIN oluşturursun."))) return;
         Wipe();
-        foreach (var peer in Known()) Drop(peer);
+        if (lan != null) // else it could not start
+        {
+            lan.ForgetGroups();
+            foreach (var peer in lan.Everyone()) Drop(peer);
+        }
+        Registry.SetValue(Popup.OwnKey, "Groups", new string[0], RegistryValueKind.MultiString);
+        Registry.CurrentUser.DeleteSubKeyTree(Key.Substring(Key.IndexOf('\\') + 1), false);
         pin.Remove();
         Find<TextBlock>("ChatLockProblem").Text = "";
         Show();
@@ -340,30 +359,37 @@ public class Chat
         ShowLock();
         var all = lan == null ? new List<Peer>() : lan.Peers();
         var paired = all.Where(p => p.Paired).ToList();
-        if (selected == null || !paired.Contains(selected)) Select(paired.FirstOrDefault());
-        foreach (var peer in paired)
+        var groups = FollowGroups();
+        if (group == null && (selected == null || !paired.Contains(selected))) Select(paired.FirstOrDefault(), paired.Count == 0 ? groups.FirstOrDefault() : null);
+        foreach (var peer in lan == null ? new List<Peer>() : lan.Everyone())
         {
             string saved, at = peer.At == null ? null : peer.At.ToString();
             if (at != null && !(addresses.TryGetValue(peer.Id, out saved) && saved == at)) Registry.SetValue(AddressKey, peer.Id, addresses[peer.Id] = at);
-            if (peer.Online) Deliver(peer);
+            if (peer.Online) foreach (var place in outbox.Where(w => w.To == peer.Id).Select(w => w.Group).Distinct().ToList()) Deliver(peer, place);
         }
         bool pairing = lan != null && lan.Pairing, card = pairing || codeAnswer != null;
         Find<Border>("ChatPairing").Visibility = card ? Visibility.Visible : Visibility.Collapsed;
-        Find<StackPanel>("ChatTalk").Visibility = selected == null || card ? Visibility.Collapsed : Visibility.Visible; // else the code is far down
+        Find<StackPanel>("ChatTalk").Visibility = Current == null || card ? Visibility.Collapsed : Visibility.Visible; // else the code is far down
         Find<ProgressBar>("ChatSearching").Visibility = codeAnswer == null ? Visibility.Visible : Visibility.Collapsed;
         if (lan != null) Find<TextBlock>("ChatMe").Text = Lang.T("Bu bilgisayar: {0}", Environment.MachineName) + "\n" + Lang.T("Kimlik: {0}", Lan.Short(lan.Id));
         ShowLeft();
         if (selected != null) Find<TextBlock>("ChatAbout").Text = State(selected) + " · " + Lang.T("Kimlik: {0}", Lan.Short(selected.Id));
+        if (group != null) Find<TextBlock>("ChatAbout").Text = Lang.T("{0} çevrimiçi", Online(group)) + " · " + string.Join(", ", group.Members.Keys.OrderBy(m => m != lan.Id).Select(m => NameOf(m) + (m == group.Owner ? " (" + Lang.T("kuran") + ")" : "")));
+        bool own = group != null && group.Owner == lan.Id;
+        Find<Button>("ChatRename").Visibility = group == null || own ? Visibility.Visible : Visibility.Collapsed;
+        Label("ChatRename", own ? Lang.T("Grubu düzenle") : Lang.T("İsim ver"));
+        Label("ChatForget", group == null ? Lang.T("Eşleşmeyi kaldır") : own ? Lang.T("Grubu kapat") : Lang.T("Gruptan ayrıl"));
+        Find<Button>("ChatGroup").Visibility = paired.Count > 1 && !card ? Visibility.Visible : Visibility.Collapsed;
         Find<StackPanel>("ChatLookPanel").Visibility = pairing && codeAnswer == null ? Visibility.Visible : Visibility.Collapsed;
         Find<Button>("ChatAdd").Content = pairing ? Lang.T("Aramayı bitir") : Lang.T("Bilgisayar ekle");
         Find<Button>("ChatAdd").Tag = pairing ? "selected" : null;
         if (codeAnswer != null) Hint("");
         else if (pairing && all.Count == paired.Count) Hint(Lang.T("Aranıyor… Öbür bilgisayarda da OCP'nin Mesaj modülünü açıp \"Bilgisayar ekle\"ye bas. Görünmüyorsa Windows Güvenlik Duvarı'nda OCP'ye izin ver."));
-        else if (lan != null && paired.Count == 0 && !pairing) Hint(Lang.T("Aynı ağdaki bir bilgisayarla yazışmak için önce ikisini eşleştir."));
+        else if (lan != null && paired.Count == 0 && groups.Count == 0 && !pairing) Hint(Lang.T("Aynı ağdaki bir bilgisayarla yazışmak için önce ikisini eşleştir."));
         else if (lan != null) Hint("");
 
         // Rebuilding the buttons would drop the keyboard focus, so only when something changed.
-        var now = pairing + string.Join("|", all.Select(p => p.Id + p.Called + p.Paired + p.Online + unread.Contains(p.Id) + (p == selected)));
+        var now = pairing + string.Join("|", all.Select(p => p.Id + p.Called + p.Paired + p.Online + unread.Contains(p.Id))) + string.Join("|", groups.Select(g => g.Id + g.Version + Online(g) + unread.Contains(g.Id))) + Current;
         if (now == shown) return;
         shown = now;
         peers.Children.Clear();
@@ -371,7 +397,7 @@ public class Chat
         foreach (var each in all)
         {
             var peer = each;
-            var button = new Button { Margin = new Thickness(3, 0, 3, 6), Tag = peer == selected ? "selected" : null };
+            var button = new Button { Margin = new Thickness(3, 0, 3, 6), Tag = peer.Id == Current ? "selected" : null };
             var name = new TextBlock { Text = peer.Called, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 180 };
             if (!peer.Paired)
             {
@@ -402,7 +428,108 @@ public class Chat
             button.Click += (s, e) => { Select(peer); Show(); text.Focus(); };
             peers.Children.Add(button);
         }
+        foreach (var each in groups)
+        {
+            var one = each;
+            var icon = new TextBlock { Text = "\uE716", Style = (Style)window.FindResource("Icon"), Margin = new Thickness(0, 0, 7, 0) };
+            var name = new TextBlock { Text = one.Name, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 150, FontWeight = unread.Contains(one.Id) ? FontWeights.Bold : FontWeights.Normal };
+            var count = new TextBlock { Text = Online(one), FontSize = 12, Margin = new Thickness(7, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            var button = new Button { Margin = new Thickness(3, 0, 3, 6), Tag = one.Id == Current ? "selected" : null, ToolTip = Lang.T("{0} çevrimiçi", Online(one)), Content = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 10, 0), Children = { icon, name, count } } };
+            AutomationProperties.SetName(button, one.Name + ", " + button.ToolTip + (unread.Contains(one.Id) ? ", " + Lang.T("yeni mesaj") : ""));
+            button.Click += (s, e) => { Select(null, one); Show(); text.Focus(); };
+            peers.Children.Add(button);
+        }
         Find<TextBlock>("ChatUnread").Text = unread.Count == 0 ? "" : Lang.T("yeni mesaj");
+    }
+
+    void Label(string button, string words)
+    {
+        Find<Button>(button).ToolTip = words;
+        AutomationProperties.SetName(Find<Button>(button), words);
+    }
+
+    // ---- Groups ----
+
+    string NameOf(string id)
+    {
+        if (id == lan.Id) return Lang.T("Sen");
+        var peer = lan.Everyone().Find(p => p.Id == id);
+        return peer != null ? peer.Called : group != null && group.Members.ContainsKey(id) ? group.Members[id] : "?";
+    }
+
+    string Online(Group one)
+    {
+        var there = lan.Everyone().Where(p => p.Online).Select(p => p.Id).ToList();
+        return one.Members.Keys.Count(m => m == lan.Id || there.Contains(m)) + "/" + one.Members.Count;
+    }
+
+    // Takes over what the network has learnt about the groups.
+    List<Group> FollowGroups()
+    {
+        if (lan == null) { group = null; return new List<Group>(); }
+        var groups = lan.Groups();
+        var saved = lan.SavedGroups();
+        if (string.Join("\n", saved) != savedGroups)
+        {
+            savedGroups = string.Join("\n", saved);
+            Registry.SetValue(Popup.OwnKey, "Groups", saved, RegistryValueKind.MultiString);
+        }
+        foreach (var gone in joined.Where(id => !groups.Exists(g => g.Id == id)).ToList())
+        {
+            joined.Remove(gone);
+            talks.Remove(gone);
+            unread.Remove(gone);
+        }
+        foreach (var waiting in outbox.Where(w => w.Group != null && !groups.Exists(g => g.Id == w.Group && g.Members.ContainsKey(w.To))).ToList())
+        {
+            outbox.Remove(waiting);
+            waiting.Show(null);
+        }
+        if (group != null)
+        {
+            group = groups.Find(g => g.Id == group.Id);
+            if (group == null) lines.Children.Clear(); // closed, or this computer is out
+        }
+        foreach (var one in groups.Where(g => joined.Add(g.Id) && g.Owner != lan.Id))
+        {
+            Add(one.Id, Note(Lang.T("{0} seni bu gruba ekledi", NameOf(one.Owner))));
+            Tell(one.Id, Lang.T("Bir gruba eklendin"));
+        }
+        return groups;
+    }
+
+    static FrameworkElement Note(string words)
+    {
+        var note = new TextBlock { Text = words, FontSize = 12, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 6) };
+        note.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+        return note;
+    }
+
+    void EditGroup(Group one)
+    {
+        editing = one == null ? null : one.Id;
+        Find<TextBox>("ChatGroupName").Text = one == null ? "" : one.Name;
+        var who = Find<StackPanel>("ChatGroupWho");
+        who.Children.Clear();
+        foreach (var id in lan.Peers().Where(p => p.Paired).Select(p => p.Id).Union(one == null ? new string[0] : one.Members.Keys.Where(m => m != lan.Id)))
+            who.Children.Add(new CheckBox { Tag = id, Content = NameOf(id), IsChecked = one != null && one.Members.ContainsKey(id), Margin = new Thickness(0, 0, 0, 6) });
+        Find<Border>("ChatNaming").Visibility = Visibility.Collapsed;
+        Find<Border>("ChatGrouping").Visibility = Visibility.Visible;
+        Find<TextBox>("ChatGroupName").Focus();
+    }
+
+    void SaveGroup()
+    {
+        var with = Find<StackPanel>("ChatGroupWho").Children.OfType<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Tag).ToList();
+        var name = Find<TextBox>("ChatGroupName").Text.Trim();
+        if (lan == null) return;
+        if (name == "" || with.Count == 0 || with.Count >= Group.Most) { Hint(Lang.T("Gruba bir isim ver ve en az 1, en çok {0} bilgisayar seç.", Group.Most - 1)); return; }
+        Find<Border>("ChatGrouping").Visibility = Visibility.Collapsed;
+        if (editing != null && !lan.Groups().Exists(g => g.Id == editing)) return; // closed meanwhile
+        var made = lan.Make(editing, name, with);
+        joined.Add(made.Id);
+        Select(null, made);
+        Show();
     }
 
     static string State(Peer peer) { return peer.Online ? Lang.T("Çevrimiçi") : Lang.T("Çevrimdışı"); }
@@ -434,24 +561,34 @@ public class Chat
         using (var saved = Registry.CurrentUser.CreateSubKey(key.Substring(key.IndexOf('\\') + 1))) saved.DeleteValue(name, false);
     }
 
-    void Select(Peer peer)
+    void Select(Peer peer, Group inGroup = null)
     {
-        if (peer != selected) Find<Border>("ChatNaming").Visibility = Visibility.Collapsed;
-        selected = peer;
+        var before = Current;
+        selected = inGroup == null ? peer : null;
+        group = inGroup;
+        if (Current != before) Find<Border>("ChatNaming").Visibility = Find<Border>("ChatGrouping").Visibility = Visibility.Collapsed;
         lines.Children.Clear();
-        if (peer == null) return;
-        foreach (var line in Talk(peer.Id)) lines.Children.Add(line);
+        if (Current == null) return;
+        foreach (var line in Talk(Current)) lines.Children.Add(line);
         Find<ScrollViewer>("ChatScroll").ScrollToEnd();
         MarkRead();
     }
 
     void MarkRead()
     {
-        if (selected != null && lines.IsVisible && unread.Remove(selected.Id)) Show();
+        if (Current != null && lines.IsVisible && unread.Remove(Current)) Show();
     }
 
     void Forget()
     {
+        if (group != null)
+        {
+            var one = group;
+            if (!sure(one.Owner == lan.Id ? Lang.T("{0} grubu herkes için kapatılsın mı?", one.Name) : Lang.T("{0} grubundan ayrılmak istiyor musun?", one.Name))) return;
+            lan.Leave(one);
+            Show();
+            return;
+        }
         var peer = selected;
         if (peer == null || !sure(Lang.T("{0} ile eşleşme kaldırılsın mı?\n\nBirbirinize yeniden yazmak için tekrar eşleşmeniz gerekir.", peer.Called))) return;
         Drop(peer);
@@ -462,7 +599,7 @@ public class Chat
     {
         foreach (var key in new[] { Key, AddressKey, GivenKey }) Delete(key, peer.Id);
         addresses.Remove(peer.Id);
-        outbox.RemoveAll(w => w.To == peer.Id);
+        outbox.RemoveAll(w => w.To == peer.Id && w.Group == null);
         talks.Remove(peer.Id);
         unread.Remove(peer.Id);
         if (lan != null) lan.Forget(peer);
@@ -553,7 +690,7 @@ public class Chat
             lines.Children.Remove(talk[0]);
             talk.RemoveAt(0);
         }
-        if (selected == null || id != selected.Id) return;
+        if (id != Current) return;
         lines.Children.Add(line);
         Find<ScrollViewer>("ChatScroll").ScrollToEnd();
     }
@@ -561,14 +698,14 @@ public class Chat
     void Came(Peer from, string words)
     {
         Add(from.Id, Bubble(words, false));
-        Tell(from, Lang.T("Yeni mesajın var"));
+        Tell(from.Id, Lang.T("Yeni mesajın var"));
     }
 
     // Says that something came, never what or from whom: anybody can see a notification.
-    void Tell(Peer from, string what)
+    void Tell(string id, string what)
     {
-        if (from == selected && lines.IsVisible && window.IsVisible) return; // being read
-        if (!(from == selected && lines.IsVisible)) unread.Add(from.Id); // else it is on the desktop, maybe under other windows
+        if (id == Current && lines.IsVisible && window.IsVisible) return; // being read
+        if (!(id == Current && lines.IsVisible)) unread.Add(id); // else it is on the desktop, maybe under other windows
         if (Notify != null) Notify(what, "");
         Show();
     }
@@ -579,72 +716,93 @@ public class Chat
         if (lan != null)
         {
             var peer = lan.Peers().Find(p => unread.Contains(p.Id));
-            if (peer != null) Select(peer);
+            var one = lan.Groups().Find(g => unread.Contains(g.Id));
+            if (peer != null || one != null) Select(peer, peer == null ? one : null);
         }
         Show();
         Find<System.Windows.Controls.Primitives.ToggleButton>("ChatSection").IsChecked = true;
         if (Open != null) Open();
     }
 
-    Border Bubble(object content, bool mine)
+    Border Bubble(object content, bool mine, string from = null)
     {
         var bubble = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(9, 5, 9, 6), Margin = new Thickness(mine ? 36 : 0, 0, mine ? 0 : 36, 6), HorizontalAlignment = mine ? HorizontalAlignment.Right : HorizontalAlignment.Left };
         bubble.SetResourceReference(Border.BackgroundProperty, mine ? "Accent" : "Card");
         bubble.ToolTip = DateTime.Now.ToString("HH:mm");
         var words = content as string;
-        if (words == null) { bubble.Child = (UIElement)content; return bubble; }
+        var all = new StackPanel(); // in a group with who wrote it
+        bubble.Child = all;
+        if (from != null)
+        {
+            var who = new TextBlock { Text = from, FontSize = 12, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 2) };
+            who.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
+            all.Children.Add(who);
+        }
+        if (words == null) { all.Children.Add((UIElement)content); return bubble; }
         // A text box, so that it can be selected and copied.
         var box = new TextBox { Text = words, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(0) };
         box.SetResourceReference(Control.ForegroundProperty, mine ? "OnAccent" : "Text");
-        AutomationProperties.SetName(box, mine ? Lang.T("Sen") : Lang.T("Gelen mesaj"));
-        bubble.Child = box;
+        AutomationProperties.SetName(box, mine ? Lang.T("Sen") : from ?? Lang.T("Gelen mesaj"));
+        all.Children.Add(box);
         return bubble;
     }
 
     void SendText()
     {
         var words = text.Text.Trim();
-        if (words == "" || selected == null || lan == null) return;
+        if (words == "" || Current == null || lan == null) return;
         text.Clear();
-        var waiting = new Waiting { To = selected.Id, Text = words };
-        outbox.Add(waiting);
-        Add(selected.Id, WaitingLine(waiting));
-        notBefore.Remove(selected.Id);
-        Deliver(selected);
+        string place = group == null ? null : group.Id, number = Guid.NewGuid().ToString("N");
+        var to = group == null ? new List<Peer> { selected } : lan.Everyone().Where(p => group.Members.ContainsKey(p.Id)).ToList();
+        var waiting = to.Select(p => new Waiting { To = p.Id, Text = words, Group = place, Number = number }).ToArray();
+        if (waiting.Length == 0) { Add(Current, Bubble(words, true)); return; } // everybody else has left
+        outbox.AddRange(waiting);
+        Add(Current, WaitingLine(waiting));
+        foreach (var peer in to)
+        {
+            notBefore.Remove(peer.Id + place);
+            Deliver(peer, place);
+        }
     }
 
     // Sends what waits for this peer, in the order in which it was written. What does not arrive is tried again while OCP is open.
-    // shortcut: a message whose confirmation gets lost arrives twice, give messages a number when that is ever seen.
-    async void Deliver(Peer to)
+    // Each group on its own: one that a peer does not know yet must not hold up the rest.
+    // shortcut: outside groups a message whose confirmation gets lost arrives twice, number those too when that is ever seen.
+    async void Deliver(Peer to, string place)
     {
         var by = lan;
         DateTime again;
-        if (by == null || notBefore.TryGetValue(to.Id, out again) && DateTime.UtcNow < again || !delivering.Add(to.Id)) return;
-        for (Waiting next; (next = outbox.Find(w => w.To == to.Id)) != null;)
+        string queue = to.Id + place;
+        if (by == null || notBefore.TryGetValue(queue, out again) && DateTime.UtcNow < again || !delivering.Add(queue)) return;
+        for (Waiting next; (next = outbox.Find(w => w.To == to.Id && w.Group == place)) != null;)
         {
             var words = next.Text;
             next.Sending = true;
             bool arrived = true;
-            try { await Task.Run(() => by.Send(to, words)); }
+            var number = next.Number;
+            try { await Task.Run(() => { if (place == null) by.Send(to, words); else by.Send(to, place, number, words); }); }
             catch (Exception) { arrived = false; }
             next.Sending = false;
             if (arrived)
             {
+                next.Arrived = true;
                 outbox.Remove(next);
                 next.Show(null);
                 continue;
             }
-            notBefore[to.Id] = DateTime.UtcNow.AddSeconds(15);
-            foreach (var waiting in outbox.Where(w => w.To == to.Id))
+            notBefore[queue] = DateTime.UtcNow.AddSeconds(15);
+            foreach (var waiting in outbox.Where(w => w.To == to.Id && w.Group == place))
                 waiting.Show(to.Online ? Lang.T("Bekliyor: {0} yanıt vermiyor ya da eşleşmeyi kaldırmış", to.Called) : Lang.T("Bekliyor: {0} ağa gelince gönderilecek", to.Called));
             break;
         }
-        delivering.Remove(to.Id);
+        delivering.Remove(queue);
     }
 
-    FrameworkElement WaitingLine(Waiting waiting)
+    // One message, in a group once for every member.
+    FrameworkElement WaitingLine(params Waiting[] all)
     {
-        var bubble = Bubble(waiting.Text, true);
+        string place = all[0].Group, talk = place ?? all[0].To;
+        var bubble = Bubble(all[0].Text, true);
         var why = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
         why.SetResourceReference(TextBlock.ForegroundProperty, "Warning");
         var cancel = Small(Lang.T("Vazgeç"));
@@ -655,17 +813,21 @@ public class Chat
         var line = new StackPanel();
         line.Children.Add(bubble);
         line.Children.Add(below);
-        waiting.Show = reason =>
+        Action<string> show = reason =>
         {
-            bubble.Opacity = reason == null ? 1 : 0.5;
-            why.Text = reason ?? "";
-            below.Visibility = reason == null ? Visibility.Collapsed : Visibility.Visible;
+            int left = all.Count(outbox.Contains), arrived = all.Count(w => w.Arrived);
+            bubble.Opacity = left > 0 && arrived == 0 && reason != null ? 0.5 : 1;
+            why.Text = place == null ? reason ?? "" : Lang.T("{0}/{1} ulaştı", arrived, arrived + left);
+            below.Visibility = left == 0 || place == null && reason == null ? Visibility.Collapsed : Visibility.Visible;
         };
+        foreach (var waiting in all) waiting.Show = show;
+        show(null);
         cancel.Click += (s, e) =>
         {
-            if (waiting.Sending) return; // it may be arriving right now
-            outbox.Remove(waiting);
-            Talk(waiting.To).Remove(line);
+            foreach (var waiting in all) if (!waiting.Sending) outbox.Remove(waiting); // else it may be arriving right now
+            show(null);
+            if (all.Any(w => w.Sending || w.Arrived)) return;
+            Talk(talk).Remove(line);
             lines.Children.Remove(line);
         };
         return line;
@@ -673,32 +835,58 @@ public class Chat
 
     // ---- Files ----
 
-    async void SendFiles(Peer to, string[] paths)
+    async void SendFiles(string[] paths)
     {
         var by = lan;
+        var to = selected;
+        var one = group;
         if (by == null) return;
+        if (one != null)
+        {
+            var members = by.Everyone().Where(p => one.Members.ContainsKey(p.Id)).ToList();
+            foreach (var path in paths)
+            {
+                var name = Path.GetFileName(path);
+                var title = new TextBlock { Text = name, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) };
+                title.SetResourceReference(TextBlock.ForegroundProperty, "OnAccent");
+                var parts = new StackPanel { Children = { title } };
+                var sending = new List<Task>();
+                foreach (var each in members)
+                {
+                    var member = each;
+                    var transfer = new Transfer { Name = name };
+                    parts.Children.Add(FilePart(transfer, true, null, member.Called));
+                    sending.Add(Task.Run(() => by.Send(member, path, transfer, one.Id)));
+                }
+                Add(one.Id, Bubble(parts, true));
+                await Task.WhenAll(sending);
+            }
+            return;
+        }
+        if (to == null) return;
         foreach (var path in paths) // one after the other, so that the other side is not asked everything at once
         {
             var transfer = new Transfer { Name = Path.GetFileName(path) };
-            Add(to.Id, FileLine(transfer, true, null));
+            Add(to.Id, Bubble(FilePart(transfer, true, null, transfer.Name), true));
             await Task.Run(() => by.Send(to, path, transfer));
         }
     }
 
-    Task<bool> OfferFile(Peer from, Transfer transfer)
+    Task<bool> OfferFile(Peer from, Group inGroup, Transfer transfer)
     {
         var answer = new TaskCompletionSource<bool>();
         OnScreen(() =>
         {
-            Add(from.Id, FileLine(transfer, false, answer));
-            Tell(from, Lang.T("Sana bir dosya gönderilmek isteniyor"));
+            var talk = inGroup == null ? from.Id : inGroup.Id;
+            Add(talk, Bubble(FilePart(transfer, false, answer, transfer.Name), false, inGroup == null ? null : from.Called));
+            Tell(talk, Lang.T("Sana bir dosya gönderilmek isteniyor"));
         });
         return answer.Task;
     }
 
-    FrameworkElement FileLine(Transfer transfer, bool mine, TaskCompletionSource<bool> answer)
+    FrameworkElement FilePart(Transfer transfer, bool mine, TaskCompletionSource<bool> answer, string title)
     {
-        var name = new TextBlock { Text = transfer.Name, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold };
+        var name = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold };
         var state = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 1, 0, 0) };
         foreach (var line in new[] { name, state }) line.SetResourceReference(TextBlock.ForegroundProperty, mine ? "OnAccent" : "Text");
         var take = Small(Lang.T("Al"));
@@ -736,7 +924,7 @@ public class Chat
         all.Children.Add(name);
         all.Children.Add(state);
         all.Children.Add(buttons);
-        return Bubble(all, mine);
+        return all;
     }
 
     static Button Small(string label)

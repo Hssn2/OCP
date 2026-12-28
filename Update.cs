@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using System.Windows;
 
 // The release workflow refuses a tag that differs from this.
-[assembly: AssemblyVersion("1.2.0")]
+[assembly: AssemblyVersion("1.3.0")]
 
 // Finds and installs new versions from the GitHub releases.
 public static class Update

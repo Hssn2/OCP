@@ -83,7 +83,9 @@ Tarayıcıda videoyu başlat, panelde **Videoyu uçur**'a bas. Aynı düğme vid
 
 <img src="docs/chat-tr.png" width="600" alt="Solda koyu temada eşleşme kodu, sağda açık temada yazışma ve gönderilen bir dosya">
 
-- Mesajlar ve dosyalar iki bilgisayar arasında doğrudan ve şifreli gider (TLS 1.2). Eşleşmeyen bir bilgisayar sana yazamaz, dosya gönderemez.
+- Mesajlar ve dosyalar iki bilgisayar arasında doğrudan ve şifreli gider (TLS 1.2). Ne eşleştiğin ne de aynı grupta olduğun bir bilgisayar sana yazamaz, dosya gönderemez.
+- **Grup kur** ile eşleştiğin bilgisayarlardan bir grup yaparsın (en çok 20 bilgisayar, hepsinde OCP 1.3 veya üstü). Üyeleri kuran bilgisayar birbirine tanıtır, kendi aralarında eşleşmeleri gerekmez ama yalnızca o grupta yazışabilirler. Üyeleri kuran ekler ve çıkarır, herkes gruptan ayrılabilir, kuran kapatırsa grup herkes için biter.
+- Sunucu yoktur: gruba yazılan mesaj her üyeye ayrı ayrı gider, henüz almayan varsa altında "2/3 ulaştı" gibi yazar. Dosyayı her üye kendisi kabul eder.
 - Her dosya için sana sorulur, 2 dakika cevap vermezsen alınmaz. Alınanlar `İndirilenler\OCP` klasörüne iner, var olan bir dosyanın üstüne yazılmaz.
 - Yazışma diske kaydedilmez, OCP kapanınca silinir. Karşı bilgisayar kapalıyken yazdığın mesaj, sende OCP açık kaldığı sürece bekler ve o ağa gelince sırayla gönderilir. Dosyalar bekletilmez.
 - Bilgisayarının adı ağa yalnızca **Bilgisayar ekle** açıkken duyurulur (en çok 2 dakika). Mesaj modülü açıkken OCP'nin kimlik numarası 5 saniyede bir duyurulur, eşleşen bilgisayarlar IP'leri değişse de birbirini böyle bulur. Son bilinen adrese ayrıca doğrudan sorulur, çünkü bazı ağlar duyuruları iletmez. Eşleşmiş bir bilgisayar yine bulunamazsa açılışta, IP değişince ve saatte bir, yakındaki adreslere (en çok 1022) tek tek sorulur. Eski IP'yi başka bir bilgisayar almışsa kimliği tutmaz, ona hiçbir şey gönderilmez.
@@ -152,6 +154,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1   # derlediğin OCP.exe'y
 | `Meters.cs` | Sistem ve ağ ölçümleri, grafikler |
 | `Desktop.cs` | Masaüstüne sabitlenen modüller |
 | `Lan.cs` | Yerel ağda bulma, eşleşme, şifreli mesaj ve dosya |
+| `Groups.cs` | Gruplar: üyeleri tanıtma, grup mesajları |
 | `Chat.cs` | Mesaj modülü |
 | `Settings.cs`, `Settings.xaml` | Düzenleme penceresi |
 | `Popup.xaml` | Panelin görünümü |

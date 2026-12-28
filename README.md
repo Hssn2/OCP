@@ -83,7 +83,9 @@ Both computers need OCP. No server, account or internet connection is needed.
 
 <img src="docs/chat-en.png" width="600" alt="The pairing code in the dark theme on the left, a chat with a sent file in the light theme on the right">
 
-- Messages and files go directly from one computer to the other, encrypted (TLS 1.2). A computer that is not paired cannot write to you or send you files.
+- Messages and files go directly from one computer to the other, encrypted (TLS 1.2). A computer that is neither paired with yours nor in a group with it cannot write to you or send you files.
+- **Create a group** makes a group of computers you are paired with (20 at most, all with OCP 1.3 or later). The computer that made the group introduces the members to each other. They need not be paired among themselves, but can then write to each other only in that group. Its owner adds and removes members, anybody can leave, and when the owner closes the group it ends for everybody.
+- There is no server: a message to the group goes to each member separately, and as long as somebody has not received it, it says "2/3 delivered" below. Every member accepts a file on their own.
 - You are asked about every file; without an answer within 2 minutes it is not accepted. Files are saved in `Downloads\OCP`, and an existing file is never overwritten.
 - The chat is not saved to disk and is gone when OCP closes. A message written while the other computer is off waits for as long as OCP stays open on yours, and is sent in order once that computer is on the network. Files do not wait.
 - The name of your computer is announced on the network only while **Add a computer** is open (2 minutes at most). While the Messages module is on, the ID number of OCP is announced every 5 seconds, which is how paired computers find each other even when their IP changes. The last known address is also asked directly, because some networks do not pass announcements on. If a paired computer still cannot be found, the addresses nearby (1022 at most) are asked one by one at start, when your IP changes, and once an hour. If another computer has taken over the old IP, its ID does not match and nothing is sent to it.
@@ -152,6 +154,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1   # installs the OCP.exe 
 | `Meters.cs` | System and network readings, graphs |
 | `Desktop.cs` | Modules pinned to the desktop |
 | `Lan.cs` | Finding, pairing, encrypted messages and files on the local network |
+| `Groups.cs` | Groups: introducing the members, group messages |
 | `Chat.cs` | Messages module |
 | `Settings.cs`, `Settings.xaml` | Editing window |
 | `Popup.xaml` | Look of the panel |

@@ -21,11 +21,14 @@ using Microsoft.Win32.SafeHandles;
 public class Peer
 {
     public string Id, Name, Given; // Given: what the user calls it, null when nothing else than its own name
-    public bool Paired, Checking;
+    public bool Paired, Grouped; // Grouped: together in a group, see Groups.cs
+    public bool Trusted { get { return Paired || Grouped; } }
+    public bool Asks, Checking, Told, Telling; // Asks: wants to pair; Told: is up to date about the groups
+    public DateTime TellAgain;
     public IPEndPoint At; // where it was last heard, maybe before a restart; null when never
     public DateTime Seen;
     public string Called { get { return Given ?? Name; } }
-    // Of a paired computer only after it has proven its id, see Heard.
+    // Of a trusted computer only after it has proven its id, see Heard.
     public bool Online { get { return (DateTime.UtcNow - Seen).TotalSeconds < 3.2 * Lan.AnnounceSeconds; } }
 }
 
@@ -155,7 +158,7 @@ class Link : IDisposable
 
 // Finds other OCPs on the local network, pairs with them, and exchanges messages and files with the paired ones.
 // The events and questions come from background threads.
-public class Lan : IDisposable
+public partial class Lan : IDisposable
 {
     public const int Port = 47815, AnnounceSeconds = 5, LongestText = 10000;
     const byte Pair = 1, Text = 2, File = 3, No = 0, Yes = 1;
@@ -178,16 +181,18 @@ public class Lan : IDisposable
     public event Action<Peer, string> TextCame;
     public event Action<bool> PairingEnded; // true when paired
     public Func<string, string, Task<bool>> CodeShown; // name and code: does the other screen show the same?
-    public Func<Peer, Transfer, Task<bool>> FileOffered;
+    public Func<Peer, Group, Transfer, Task<bool>> FileOffered; // the group is null when it is between the two
     public string Folder; // for files that come in
 
     // Only a test listens on a loopback address, and does not call around on the network.
-    public Lan(X509Certificate2 me, string name, IEnumerable<Peer> paired, IPAddress listenOn)
+    public Lan(X509Certificate2 me, string name, IEnumerable<Peer> paired, IPAddress listenOn, IEnumerable<string> savedGroups = null)
     {
         this.me = me;
         myId = IdOf(me);
         myName = name;
         foreach (var peer in paired) peers[peer.Id] = peer;
+        foreach (var group in (savedGroups ?? new string[0]).Select(Group.Load).Where(g => g != null)) groups[group.Id] = group;
+        Regroup();
         listener = new TcpListener(listenOn, Port);
         try { listener.Start(); }
         catch (SocketException)
@@ -201,7 +206,7 @@ public class Lan : IDisposable
         radio.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
         radio.Client.Bind(new IPEndPoint(listenOn, Port));
         Background(Hear);
-        if (everywhere) announcing = new Timer(s => { Announce(); SeekWhenMissing(); Raise(Changed); }, null, 0, AnnounceSeconds * 1000);
+        if (everywhere) announcing = new Timer(s => { Announce(); SeekWhenMissing(); Share(); Raise(Changed); }, null, 0, AnnounceSeconds * 1000);
     }
 
     public string Id { get { return myId; } }
@@ -234,7 +239,7 @@ public class Lan : IDisposable
         get { return DateTime.UtcNow < pairingUntil; }
         set
         {
-            lock (peers) foreach (var old in peers.Values.Where(p => !p.Paired).ToList()) peers.Remove(old.Id);
+            lock (peers) foreach (var old in peers.Values.Where(p => !p.Trusted).ToList()) peers.Remove(old.Id);
             pairingUntil = value ? DateTime.UtcNow.AddSeconds(AnswerSeconds) : default(DateTime);
             lookingAt = null;
             Background(Announce);
@@ -250,12 +255,16 @@ public class Lan : IDisposable
 
     public List<Peer> Peers()
     {
-        lock (peers) return peers.Values.Where(p => p.Paired || p.Online && Pairing).OrderBy(p => p.Called, StringComparer.CurrentCultureIgnoreCase).ToList();
+        lock (peers) return peers.Values.Where(p => p.Paired || p.Asks && p.Online && Pairing).OrderBy(p => p.Called, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     public void Forget(Peer peer)
     {
-        lock (peers) peers.Remove(peer.Id);
+        lock (peers)
+        {
+            peer.Paired = false;
+            if (!peer.Grouped) peers.Remove(peer.Id);
+        }
         Raise(Changed);
     }
 
@@ -306,7 +315,7 @@ public class Lan : IDisposable
         addresses = now;
         if (DateTime.UtcNow < nextSeek) return;
         nextSeek = DateTime.UtcNow.AddHours(1);
-        lock (peers) if (!peers.Values.Any(p => p.Paired && !p.Online)) return;
+        lock (peers) if (!peers.Values.Any(p => p.Trusted && !p.Online)) return;
         Background(() => { foreach (var network in networks) Call(Neighbours(network.Address, network.IPv4Mask)); });
     }
 
@@ -364,13 +373,14 @@ public class Lan : IDisposable
             Peer peer;
             if (!peers.TryGetValue(id, out peer))
             {
-                if (part.Groups[3].Value != "1" || !Pairing || peers.Values.Count(p => !p.Paired) >= 50) return;
+                if (part.Groups[3].Value != "1" || !Pairing || peers.Values.Count(p => !p.Trusted) >= 50) return;
                 peers[id] = peer = new Peer { Id = id, Name = CleanName(part.Groups[4].Value) };
             }
-            else if (!peer.Paired && part.Groups[3].Value != "1") { peers.Remove(id); return; }
+            else if (!peer.Trusted && part.Groups[3].Value != "1") { peers.Remove(id); return; }
+            peer.Asks = part.Groups[3].Value == "1";
             came = !peer.Online;
             var at = new IPEndPoint(from, port);
-            if (!peer.Paired) peer.At = at;
+            if (!peer.Trusted) peer.At = at;
             else if (came)
             {
                 if (peer.Checking) return;
@@ -393,6 +403,8 @@ public class Lan : IDisposable
             {
                 peer.At = at;
                 peer.Seen = DateTime.UtcNow;
+                peer.Told = false; // it may have missed something
+                peer.TellAgain = default(DateTime);
             }
         }
         finally { peer.Checking = false; }
@@ -402,6 +414,7 @@ public class Lan : IDisposable
     void Welcome()
     {
         Announce(); // so that the newcomer need not wait for our turn
+        Share();
         Raise(Changed);
     }
 
@@ -449,14 +462,23 @@ public class Lan : IDisposable
         byte what = link.ReadByte();
         if (what == Pair) { AnswerPairing(link); return; }
         Peer peer;
-        lock (peers) if (!peers.TryGetValue(link.Id, out peer) || !peer.Paired) return; // strangers get no answer
-        if (what == Text)
+        lock (peers) if (!peers.TryGetValue(link.Id, out peer) || !peer.Trusted) return; // strangers get no answer
+        if (what == Roster) AnswerRoster(link, peer);
+        else if (what == Leaving) AnswerLeaving(link);
+        else if (what == GroupText) AnswerGroupText(link, peer);
+        else if (what == GroupFile)
+        {
+            var group = Shared(link.ReadText(32), link.Id);
+            if (group != null) Receive(link, peer, group);
+        }
+        else if (!peer.Paired) return; // the rest is only between the two
+        else if (what == Text)
         {
             var text = link.ReadText(LongestText * 3);
             if (TextCame != null) TextCame(peer, text);
             link.Write(Yes);
         }
-        else if (what == File) Receive(link, peer);
+        else if (what == File) Receive(link, peer, null);
     }
 
     // ---- Pairing: both screens show a code made from both certificates, and both users say that it is the same ----
@@ -566,7 +588,7 @@ public class Lan : IDisposable
     }
 
     // Ends in transfer.State, as does Receive.
-    public void Send(Peer to, string path, Transfer transfer)
+    public void Send(Peer to, string path, Transfer transfer, string group = null)
     {
         try
         {
@@ -575,7 +597,8 @@ public class Lan : IDisposable
             {
                 transfer.Use(link);
                 transfer.Size = file.Length;
-                link.Write(File, transfer.Name, transfer.Size);
+                if (group == null) link.Write(File, transfer.Name, transfer.Size);
+                else link.Write(GroupFile, group, transfer.Name, transfer.Size);
                 link.Wait(AnswerSeconds + 10);
                 if (link.ReadByte() != Yes) { transfer.State = TransferState.Refused; return; }
                 transfer.State = TransferState.Moving;
@@ -598,7 +621,7 @@ public class Lan : IDisposable
         }
     }
 
-    void Receive(Link link, Peer from)
+    void Receive(Link link, Peer from, Group group)
     {
         var transfer = new Transfer { Name = SafeName(link.ReadText(4000)), Size = link.ReadLong() };
         if (transfer.Size < 0) return;
@@ -606,7 +629,7 @@ public class Lan : IDisposable
         string part = Path.Combine(Folder, transfer.Name + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".ocp");
         try
         {
-            if (!Ask(FileOffered(from, transfer)))
+            if (!Ask(FileOffered(from, group, transfer)))
             {
                 transfer.State = TransferState.Refused;
                 link.Write(No);

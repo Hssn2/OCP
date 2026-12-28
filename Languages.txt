@@ -121,6 +121,21 @@ Eşleşti|Paired|Vinculado|已配对|Gekoppelt|Связано
 Bu bilgisayara ne diyelim?|What should this computer be called?|¿Cómo llamamos a este ordenador?|给这台电脑起个名字？|Wie soll dieser Computer heißen?|Как назвать этот компьютер?
 Bilgisayarın adı: {0}. Verdiğin ismi yalnızca sen görürsün.|Name of the computer: {0}. Only you see the name you give.|Nombre del ordenador: {0}. Solo tú ves el nombre que le des.|电脑名称：{0}。你起的名字只有你能看到。|Name des Computers: {0}. Nur du siehst den Namen, den du vergibst.|Имя компьютера: {0}. Данное вами имя видите только вы.
 İsim ver|Rename|Cambiar nombre|重命名|Umbenennen|Переименовать
+Grup kur|Create a group|Crear un grupo|创建群组|Gruppe erstellen|Создать группу
+Grubun adı|Name of the group|Nombre del grupo|群组名称|Name der Gruppe|Название группы
+Kimler olsun?|Who should be in it?|¿Quién participa?|选择成员|Wer soll dabei sein?|Кто будет в группе?
+Üyeler birbiriyle eşleşmemiş olsa da bu grupta yazışır. Hepsinde OCP 1.3 veya üstü olmalı.|Members can write in this group even if they are not paired with each other. All of them need OCP 1.3 or later.|Los miembros pueden escribirse en este grupo aunque no estén vinculados entre sí. Todos necesitan OCP 1.3 o posterior.|成员之间即使未配对也可在此群组中交流。所有成员都需要 OCP 1.3 或更高版本。|Mitglieder können sich in dieser Gruppe schreiben, auch wenn sie nicht gekoppelt sind. Alle brauchen OCP 1.3 oder neuer.|Участники могут писать в этой группе, даже если не связаны друг с другом. Всем нужен OCP 1.3 или новее.
+Gruba bir isim ver ve en az 1, en çok {0} bilgisayar seç.|Give the group a name and choose 1 to {0} computers.|Ponle un nombre al grupo y elige de 1 a {0} ordenadores.|请为群组命名并选择 1 到 {0} 台电脑。|Gib der Gruppe einen Namen und wähle 1 bis {0} Computer.|Назовите группу и выберите от 1 до {0} компьютеров.
+Grubu düzenle|Edit group|Editar grupo|编辑群组|Gruppe bearbeiten|Изменить группу
+Grubu kapat|Close group|Cerrar grupo|解散群组|Gruppe schließen|Закрыть группу
+Gruptan ayrıl|Leave group|Salir del grupo|退出群组|Gruppe verlassen|Выйти из группы
+{0} grubu herkes için kapatılsın mı?|Close the group {0} for everybody?|¿Cerrar el grupo {0} para todos?|要为所有人解散群组 {0} 吗？|Die Gruppe {0} für alle schließen?|Закрыть группу {0} для всех?
+{0} grubundan ayrılmak istiyor musun?|Do you want to leave the group {0}?|¿Quieres salir del grupo {0}?|要退出群组 {0} 吗？|Möchtest du die Gruppe {0} verlassen?|Выйти из группы {0}?
+{0} seni bu gruba ekledi|{0} added you to this group|{0} te añadió a este grupo|{0} 将你加入了此群组|{0} hat dich zu dieser Gruppe hinzugefügt|{0} добавил(а) вас в эту группу
+Bir gruba eklendin|You were added to a group|Te han añadido a un grupo|你被加入了一个群组|Du wurdest zu einer Gruppe hinzugefügt|Вас добавили в группу
+{0} çevrimiçi|{0} online|{0} en línea|{0} 在线|{0} online|{0} в сети
+kuran|owner|creador|创建者|Ersteller|создатель
+{0}/{1} ulaştı|{0}/{1} delivered|{0}/{1} entregados|{0}/{1} 已送达|{0}/{1} zugestellt|{0}/{1} доставлено
 Kaydet|Save|Guardar|保存|Speichern|Сохранить
 Yeni mesajın var|You have a new message|Tienes un mensaje nuevo|你有新消息|Du hast eine neue Nachricht|У вас новое сообщение
 Sana bir dosya gönderilmek isteniyor|Somebody wants to send you a file|Alguien quiere enviarte un archivo|有人想给你发送文件|Jemand möchte dir eine Datei senden|Вам хотят отправить файл
@@ -135,7 +150,7 @@ PIN 4–8 rakam olmalı ve 0000 olamaz.|The PIN must have 4–8 digits and canno
 İki PIN aynı değil.|The two PINs are not the same.|Los dos PIN no coinciden.|两次输入的 PIN 不一致。|Die beiden PINs stimmen nicht überein.|PIN не совпадают.
 PIN yanlış.|Wrong PIN.|PIN incorrecto.|PIN 错误。|Falsche PIN.|Неверный PIN.
 Çok fazla yanlış deneme. {0} saniye sonra yeniden dene.|Too many wrong tries. Try again in {0} seconds.|Demasiados intentos fallidos. Inténtalo de nuevo en {0} segundos.|错误次数过多。请在 {0} 秒后重试。|Zu viele Fehlversuche. Versuche es in {0} Sekunden erneut.|Слишком много неверных попыток. Повторите через {0} с.
-Baştan başlansın mı?\n\nSohbetler ve eşleşmeler silinir, yeni bir PIN oluşturursun.|Start over?\n\nThe chats and pairings are deleted, and you create a new PIN.|¿Empezar de nuevo?\n\nSe borran los chats y las vinculaciones, y creas un PIN nuevo.|要重新开始吗？\n\n聊天和配对将被删除，你需要创建新的 PIN。|Von vorn beginnen?\n\nChats und Kopplungen werden gelöscht, und du erstellst eine neue PIN.|Начать заново?\n\nЧаты и связи будут удалены, и вы создадите новый PIN.
+Baştan başlansın mı?\n\nSohbetler, gruplar ve eşleşmeler silinir, yeni bir PIN oluşturursun.|Start over?\n\nChats, groups and pairings are deleted, and you create a new PIN.|¿Empezar de nuevo?\n\nSe borran los chats, los grupos y las vinculaciones, y creas un PIN nuevo.|要重新开始吗？\n\n聊天、群组和配对将被删除，然后你需要创建新的 PIN。|Neu beginnen?\n\nChats, Gruppen und Kopplungen werden gelöscht, und du legst eine neue PIN fest.|Начать заново?\n\nЧаты, группы и связи будут удалены, и вы создадите новый PIN.
 yeni mesaj|new message|mensaje nuevo|新消息|neue Nachricht|новое сообщение
 {0} ile eşleşme kaldırılsın mı?\n\nBirbirinize yeniden yazmak için tekrar eşleşmeniz gerekir.|Unpair from {0}?\n\nTo write to each other again you will have to pair again.|¿Desvincular {0}?\n\nPara volver a escribiros tendréis que vincularos de nuevo.|要取消与 {0} 的配对吗？\n\n再次通信需要重新配对。|Kopplung mit {0} aufheben?\n\nUm euch wieder zu schreiben, müsst ihr euch neu koppeln.|Разорвать пару с {0}?\n\nЧтобы снова переписываться, нужно будет связаться заново.
 {0} ekranında da bu kod mu yazıyor?|Does {0} show this code too?|¿{0} también muestra este código?|{0} 的屏幕上也显示这个代码吗？|Zeigt {0} auch diesen Code an?|На экране {0} такой же код?
