@@ -164,6 +164,22 @@ Assert-Equal ([Lan]::Broadcast('192.168.10.7', '255.255.254.0')) '192.168.11.255
 Assert-Equal ([Lan]::Code('A', 'B', $one, $two) -match '^\d{3} \d{3}$') $true
 Assert-Equal ([Lan]::Code('A', 'B', $one, $two) -eq [Lan]::Code('A', 'C', $one, $two)) $false
 Assert-Equal ((' 192.168.1.20 ', '10.0.0.7:5000', '1', '300.1.1.1', '10.0.0.7:99999', 'ev-pc', '' | ForEach-Object { "$([Chat]::Address($_))" }) -join ',') '192.168.1.20:47815,10.0.0.7:5000,,,,,'
+Assert-Equal ([Lan]::Short('7F3A91C24B0E' + 'A' * 52)) '7F3A-91C2-4B0E'
+Assert-Equal (([Lan]::Neighbours('192.168.1.2', '255.255.255.252')) -join ' ') '192.168.1.1'
+$around = [Lan]::Neighbours('10.1.2.3', '255.255.0.0')
+Assert-Equal "$($around.Count) $($around[0]) $($around[252])" '253 10.1.2.1 10.1.2.254'
+$own = "Software\OCP test $PID"
+try {
+    $pin = New-Object Pin "HKEY_CURRENT_USER\$own"
+    Assert-Equal (('1234', '12345678', '123', '123456789', '12a4', '0000', '' | ForEach-Object { [Pin]::Good($_) }) -join ' ') 'True True False False False False False'
+    Assert-Equal $pin.Exists $false
+    $pin.Set('4821')
+    Assert-Equal "$($pin.Exists) $($pin.Is('4821')) $($pin.Is('4822')) $($pin.Wait)" 'True True False 0'
+    foreach ($i in 1..4) { [void]$pin.Is('0000') }
+    Assert-Equal ($pin.Wait -gt 20 -and $pin.Wait -le 30) $true
+    $pin.Remove()
+    Assert-Equal "$($pin.Exists) $($pin.Wait)" 'False 0'
+} finally { [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($own, $false) }
 $loaded = [Lan].Assembly
 [AppDomain]::CurrentDomain.add_AssemblyResolve([ResolveEventHandler] { param($s, $e) if ($e.Name -like 'OCP,*') { $loaded } })
 $options = New-Object CodeDom.Compiler.CompilerParameters (,[string[]]("$PSScriptRoot\OCP.exe", 'System.dll', 'System.Core.dll')) # Add-Type does not take an exe

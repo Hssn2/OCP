@@ -20,10 +20,12 @@ using Microsoft.Win32.SafeHandles;
 // Another computer. Its id is the fingerprint of its certificate, so nobody else can pose as it.
 public class Peer
 {
-    public string Id, Name;
-    public bool Paired;
+    public string Id, Name, Given; // Given: what the user calls it, null when nothing else than its own name
+    public bool Paired, Checking;
     public IPEndPoint At; // where it was last heard, maybe before a restart; null when never
     public DateTime Seen;
+    public string Called { get { return Given ?? Name; } }
+    // Of a paired computer only after it has proven its id, see Heard.
     public bool Online { get { return (DateTime.UtcNow - Seen).TotalSeconds < 3.2 * Lan.AnnounceSeconds; } }
 }
 
@@ -157,7 +159,7 @@ public class Lan : IDisposable
 {
     public const int Port = 47815, AnnounceSeconds = 5, LongestText = 10000;
     const byte Pair = 1, Text = 2, File = 3, No = 0, Yes = 1;
-    const int AnswerSeconds = 120;
+    public const int AnswerSeconds = 120;
 
     readonly X509Certificate2 me;
     readonly string myId, myName;
@@ -169,7 +171,8 @@ public class Lan : IDisposable
     volatile bool closed;
     volatile IPAddress lookingAt;
     int connections, pairingNow;
-    DateTime pairingUntil, nextPairing;
+    DateTime pairingUntil, nextPairing, nextSeek;
+    string addresses; // of this computer
 
     public event Action Changed; // somebody came, went, or was paired
     public event Action<Peer, string> TextCame;
@@ -198,7 +201,7 @@ public class Lan : IDisposable
         radio.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
         radio.Client.Bind(new IPEndPoint(listenOn, Port));
         Background(Hear);
-        if (everywhere) announcing = new Timer(s => { Announce(); Raise(Changed); }, null, 0, AnnounceSeconds * 1000);
+        if (everywhere) announcing = new Timer(s => { Announce(); SeekWhenMissing(); Raise(Changed); }, null, 0, AnnounceSeconds * 1000);
     }
 
     public string Id { get { return myId; } }
@@ -247,7 +250,7 @@ public class Lan : IDisposable
 
     public List<Peer> Peers()
     {
-        lock (peers) return peers.Values.Where(p => p.Paired || p.Online && Pairing).OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        lock (peers) return peers.Values.Where(p => p.Paired || p.Online && Pairing).OrderBy(p => p.Called, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     public void Forget(Peer peer)
@@ -278,17 +281,51 @@ public class Lan : IDisposable
 
     public void Announce()
     {
-        // Only while pairing does the name go out; a paired computer knows the id.
-        var hello = Encoding.UTF8.GetBytes("OCP1 " + myId + " " + ListensAt + (Pairing ? " 1 " + myName : " 0 "));
         var to = new HashSet<IPAddress>();
-        if (everywhere)
-            foreach (var network in NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback))
-                foreach (var address in network.GetIPProperties().UnicastAddresses.Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork))
-                    to.Add(Broadcast(address.Address, address.IPv4Mask));
+        if (everywhere) to.UnionWith(Networks().Select(n => Broadcast(n.Address, n.IPv4Mask)));
         // Some networks drop broadcasts, so the known addresses are called directly as well.
         lock (peers) to.UnionWith(peers.Values.Where(p => p.At != null).Select(p => p.At.Address));
         var typed = lookingAt;
         if (typed != null && Pairing) to.Add(typed);
+        Call(to);
+    }
+
+    static List<UnicastIPAddressInformation> Networks()
+    {
+        return NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+            .SelectMany(n => n.GetIPProperties().UnicastAddresses).Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork).ToList();
+    }
+
+    // When broadcasts are dropped and both addresses have changed, only asking everybody around for the id is left.
+    // Whoever starts or gets another address does so once, and then hourly, so that the network is left in peace.
+    void SeekWhenMissing()
+    {
+        var networks = Networks();
+        var now = string.Join(",", networks.Select(n => n.Address));
+        if (now != addresses) nextSeek = DateTime.UtcNow.AddSeconds(15); // the usual ways first
+        addresses = now;
+        if (DateTime.UtcNow < nextSeek) return;
+        nextSeek = DateTime.UtcNow.AddHours(1);
+        lock (peers) if (!peers.Values.Any(p => p.Paired && !p.Online)) return;
+        Background(() => { foreach (var network in networks) Call(Neighbours(network.Address, network.IPv4Mask)); });
+    }
+
+    // Of a large network only the 254 addresses around this one.
+    public static List<IPAddress> Neighbours(IPAddress address, IPAddress mask)
+    {
+        Func<IPAddress, uint> number = ip => BitConverter.ToUInt32(ip.GetAddressBytes().Reverse().ToArray(), 0);
+        uint own = number(address), hosts = ~number(mask);
+        if (hosts > 1023) hosts = 255;
+        var all = new List<IPAddress>();
+        for (uint i = 1; i < hosts; i++)
+            if (((own & ~hosts) | i) != own) all.Add(new IPAddress(BitConverter.GetBytes((own & ~hosts) | i).Reverse().ToArray()));
+        return all;
+    }
+
+    public void Call(IEnumerable<IPAddress> to)
+    {
+        // Only while pairing does the name go out; a paired computer knows the id.
+        var hello = Encoding.UTF8.GetBytes("OCP1 " + myId + " " + ListensAt + (Pairing ? " 1 " + myName : " 0 "));
         foreach (var address in to)
         {
             try { radio.Send(hello, hello.Length, new IPEndPoint(address, Port)); }
@@ -314,7 +351,7 @@ public class Lan : IDisposable
         }
     }
 
-    // The address is only a hint, anybody can send this. Who really is there turns out when connecting.
+    // Anybody can send this, also from the address that a paired computer had before. So that one is asked to prove its id first.
     public void Heard(string hello, IPAddress from)
     {
         var part = Regex.Match(hello, @"^OCP1 ([0-9A-F]{64}) (\d{1,5}) ([01]) (.*)$", RegexOptions.Singleline);
@@ -332,13 +369,44 @@ public class Lan : IDisposable
             }
             else if (!peer.Paired && part.Groups[3].Value != "1") { peers.Remove(id); return; }
             came = !peer.Online;
-            peer.At = new IPEndPoint(from, port);
+            var at = new IPEndPoint(from, port);
+            if (!peer.Paired) peer.At = at;
+            else if (came)
+            {
+                if (peer.Checking) return;
+                peer.Checking = true;
+                Background(() => Check(peer, at));
+                return;
+            }
+            else if (!at.Equals(peer.At)) return; // a second network card, or somebody else; a new address counts once the old one is silent
             peer.Seen = DateTime.UtcNow;
         }
-        if (!came) return;
+        if (came) Welcome();
+    }
+
+    void Check(Peer peer, IPEndPoint at)
+    {
+        try
+        {
+            using (Link.Open(at, peer.Id, me)) { }
+            lock (peers)
+            {
+                peer.At = at;
+                peer.Seen = DateTime.UtcNow;
+            }
+        }
+        finally { peer.Checking = false; }
+        Welcome();
+    }
+
+    void Welcome()
+    {
         Announce(); // so that the newcomer need not wait for our turn
         Raise(Changed);
     }
+
+    // Short enough to compare by eye; what counts is always the whole id.
+    public static string Short(string id) { return id.Substring(0, 4) + "-" + id.Substring(4, 4) + "-" + id.Substring(8, 4); }
 
     // Names from outside: no control characters, nor ones that turn the text around.
     static string Clean(string name, int most)

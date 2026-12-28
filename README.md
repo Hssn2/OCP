@@ -19,7 +19,7 @@ irm https://hssn2.github.io/OCP/install.ps1 | iex
 
 No administrator rights needed. OCP is installed in `%LOCALAPPDATA%\Programs\OCP` and starts with Windows.
 
-**Updates:** OCP looks at GitHub once a day. When there is a new version it asks whether to update; choose **Yes** and it downloads the version and restarts itself. It downloads nothing before you agree. The refresh icon at the top of the panel checks right away.
+**Updates:** OCP looks at GitHub once a day. When there is a new version it shows a notification and a bar at the top of the panel; press **Update now** and it downloads the version and restarts itself. It downloads nothing before that. The refresh icon at the top of the panel checks right away.
 
 **Uninstall:**
 
@@ -85,8 +85,8 @@ Both computers need OCP. No server, account or internet connection is needed.
 
 - Messages and files go directly from one computer to the other, encrypted (TLS 1.2). A computer that is not paired cannot write to you or send you files.
 - You are asked about every file; without an answer within 2 minutes it is not accepted. Files are saved in `Downloads\OCP`, and an existing file is never overwritten.
-- The chat is not saved to disk and is gone when OCP closes. A message written while the other computer is off waits and is sent in order once that computer is on the network; until then it is on disk, encrypted so that only your Windows account can open it. Files do not wait.
-- The name of your computer is announced on the network only while **Add a computer** is open (2 minutes at most). While the Messages module is on, the ID number of OCP is announced every 5 seconds, which is how paired computers find each other even when their IP changes. The last known address is also asked directly, because some networks do not pass announcements on.
+- The chat is not saved to disk and is gone when OCP closes. A message written while the other computer is off waits for as long as OCP stays open on yours, and is sent in order once that computer is on the network. Files do not wait.
+- The name of your computer is announced on the network only while **Add a computer** is open (2 minutes at most). While the Messages module is on, the ID number of OCP is announced every 5 seconds, which is how paired computers find each other even when their IP changes. The last known address is also asked directly, because some networks do not pass announcements on. If a paired computer still cannot be found, the addresses nearby (1022 at most) are asked one by one at start, when your IP changes, and once an hour. If another computer has taken over the old IP, its ID does not match and nothing is sent to it.
 - Somebody listening on the network (with Wireshark, for example) cannot read your messages or files. They do see which two computers exchange data, when, and roughly how much.
 
 **If they do not see each other:** both must be on the same network (guest Wi-Fi and some office networks keep computers apart). While **Add a computer** is open you can also enter the local IP of the other one, which works for paired computers that have lost each other too. If the firewall has no rule, run this in an administrator PowerShell:
@@ -153,7 +153,6 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1   # installs the OCP.exe 
 | `Desktop.cs` | Modules pinned to the desktop |
 | `Lan.cs` | Finding, pairing, encrypted messages and files on the local network |
 | `Chat.cs` | Messages module |
-| `Outbox.cs` | Messages waiting to be delivered |
 | `Settings.cs`, `Settings.xaml` | Editing window |
 | `Popup.xaml` | Look of the panel |
 

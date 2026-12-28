@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
@@ -17,10 +18,73 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using Path = System.IO.Path;
 
-// The Messages module. Nothing reaches the network until the user switches it on.
+public class Waiting
+{
+    public string To, Text; // the id of the peer
+    public bool Sending;
+    public Action<string> Show; // why it is still here; null when it has arrived
+}
+
+// Opens the talks. Kept as a slow hash, encrypted by Windows for this user, because people use one PIN for many things.
+public class Pin
+{
+    public const string Wipe = "0000"; // typed instead of the PIN: deletes every talk and looks like a wrong PIN
+    readonly string key;
+
+    public Pin(string key) { this.key = key; }
+
+    public static bool Good(string pin) { return Regex.IsMatch(pin, "^[0-9]{4,8}$") && pin != Wipe; }
+
+    public bool Exists { get { return Registry.GetValue(key, "ChatPin", null) is byte[]; } }
+
+    static byte[] Hash(string pin, byte[] salt) { using (var slow = new Rfc2898DeriveBytes(pin, salt, 50000)) return slow.GetBytes(32); }
+
+    public void Set(string pin)
+    {
+        var salt = new byte[16];
+        using (var random = RandomNumberGenerator.Create()) random.GetBytes(salt);
+        Registry.SetValue(key, "ChatPin", ProtectedData.Protect(salt.Concat(Hash(pin, salt)).ToArray(), null, DataProtectionScope.CurrentUser));
+        Registry.SetValue(key, "ChatPinWrong", 0);
+    }
+
+    public bool Is(string pin)
+    {
+        int wrong = Registry.GetValue(key, "ChatPinWrong", null) as int? ?? 0;
+        bool right = false;
+        try
+        {
+            var saved = ProtectedData.Unprotect((byte[])Registry.GetValue(key, "ChatPin", null), null, DataProtectionScope.CurrentUser);
+            right = saved.Skip(16).SequenceEqual(Hash(pin, saved.Take(16).ToArray()));
+        }
+        catch (CryptographicException) { } // from another user: only starting over helps
+        Registry.SetValue(key, "ChatPinWrong", right ? 0 : ++wrong);
+        if (!right) Registry.SetValue(key, "ChatPinUntil", DateTime.UtcNow.AddSeconds(wrong < 5 ? 0 : Math.Min(LongestWait, 30 << Math.Min(wrong - 5, 5))).Ticks, RegistryValueKind.QWord);
+        return right;
+    }
+
+    const int LongestWait = 900;
+
+    // Seconds until the next try, after too many wrong ones.
+    public int Wait
+    {
+        get
+        {
+            var until = Registry.GetValue(key, "ChatPinUntil", null) as long? ?? 0;
+            return (int)Math.Max(0, Math.Min(LongestWait, Math.Ceiling((until - DateTime.UtcNow.Ticks) / (double)TimeSpan.TicksPerSecond)));
+        }
+    }
+
+    public void Remove()
+    {
+        using (var saved = Registry.CurrentUser.CreateSubKey(key.Substring(key.IndexOf('\\') + 1)))
+            foreach (var name in new[] { "ChatPin", "ChatPinWrong", "ChatPinUntil" }) saved.DeleteValue(name, false);
+    }
+}
+
+// The Messages module. Nothing reaches the network until the user switches it on. The talks are only in memory, never on disk.
 public class Chat
 {
-    const string Key = Popup.OwnKey + @"\Peers", AddressKey = Key + @"\At", KeyName = "OCP chat"; // <id> = <name>, and <id> = <last address>
+    const string Key = Popup.OwnKey + @"\Peers", AddressKey = Key + @"\At", GivenKey = Key + @"\Given", KeyName = "OCP chat"; // <id> = <name>, <last address>, <name given by the user>
 
     [DllImport("shell32.dll")] static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid folder, uint flags, IntPtr token, out IntPtr path);
 
@@ -36,7 +100,12 @@ public class Chat
     readonly HashSet<string> unread = new HashSet<string>();
     readonly List<Action> moving = new List<Action>(); // show how far each open transfer is
     readonly DispatcherTimer progress = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
-    readonly Outbox outbox = new Outbox(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\OCP\waiting.dat"));
+    readonly DispatcherTimer countdown = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+    readonly List<Waiting> outbox = new List<Waiting>();
+    readonly Pin pin = new Pin(Popup.OwnKey);
+    bool locked = true, entering, asking;
+    Window unlockedIn; // the window that locks the talks when it is left
+    DateTime pairingEnds;
     readonly HashSet<string> delivering = new HashSet<string>();
     readonly Dictionary<string, DateTime> notBefore = new Dictionary<string, DateTime>(); // when to try a peer again
     readonly Dictionary<string, string> addresses = new Dictionary<string, string>(); // as saved
@@ -54,8 +123,8 @@ public class Chat
     public Chat(Window window, Modules modules, Func<string[]> pickFiles, Func<string, bool> sure)
     {
         this.window = window;
-        this.pickFiles = pickFiles;
-        this.sure = sure;
+        this.pickFiles = () => Asking(pickFiles);
+        this.sure = question => Asking(() => sure(question));
         module = modules.All.Find(m => m.Id == "Chat");
         found = Find<StackPanel>("ChatFound");
         lines = Find<StackPanel>("ChatLines");
@@ -63,29 +132,46 @@ public class Chat
         text = Find<TextBox>("ChatText");
         hint = Find<TextBlock>("ChatHint");
 
-        Find<Button>("ChatAdd").Click += (s, e) => { if (lan == null) return; lan.Pairing = !lan.Pairing; Show(); };
+        Find<Button>("ChatAdd").Click += (s, e) => { if (lan == null) return; lan.Pairing = !lan.Pairing; pairingEnds = DateTime.UtcNow.AddSeconds(Lan.AnswerSeconds); Show(); };
         Find<Button>("ChatYes").Click += (s, e) => AnswerCode(true);
         Find<Button>("ChatNo").Click += (s, e) => AnswerCode(false);
         Find<Button>("ChatSend").Click += (s, e) => SendText();
-        Find<Button>("ChatFile").Click += (s, e) => { if (selected != null) SendFiles(selected, pickFiles()); };
+        Find<Button>("ChatFile").Click += (s, e) => { if (selected != null) SendFiles(selected, this.pickFiles()); };
         Find<Button>("ChatForget").Click += (s, e) => Forget();
         text.KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Enter) SendText(); };
         Find<Button>("ChatLook").Click += (s, e) => Look();
         Find<TextBox>("ChatAddress").KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Enter) Look(); };
-        var known = Known();
-        outbox.All.RemoveAll(w => !known.Exists(p => p.Id == w.To));
-        foreach (var waiting in outbox.All)
-        {
-            Add(waiting.To, WaitingLine(waiting));
-            waiting.Show(Lang.T("Bekliyor: {0} ağa gelince gönderilecek", known.Find(p => p.Id == waiting.To).Name));
-        }
+        Find<Button>("ChatRename").Click += (s, e) => { if (selected != null) AskName(false); };
+        Find<Button>("ChatGivenSave").Click += (s, e) => Rename();
+        Find<Button>("ChatGivenCancel").Click += (s, e) => Find<Border>("ChatNaming").Visibility = Visibility.Collapsed;
+        Find<TextBox>("ChatGiven").KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Enter) Rename(); };
+        Find<Button>("ChatUnlock").Click += (s, e) => EnterPin();
+        Find<Button>("ChatPinForgot").Click += (s, e) => StartOver();
+        foreach (var box in new[] { "ChatPin", "ChatPinAgain" }) Find<PasswordBox>(box).KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Enter) EnterPin(); };
+        window.IsVisibleChanged += (s, e) => { if (!window.IsVisible) Lock(); };
+        SystemEvents.SessionSwitch += (s, e) => { if (e.Reason == SessionSwitchReason.SessionLock) OnScreen(Lock); };
+        countdown.Tick += (s, e) => ShowLeft();
+        // Version 1.1 kept waiting messages here.
+        try { File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\OCP\waiting.dat")); }
+        catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
         progress.Tick += (s, e) => { foreach (var show in moving.ToList()) show(); if (moving.Count == 0) progress.Stop(); };
         lines.IsVisibleChanged += (s, e) => MarkRead();
         modules.Changed += Switch;
         Switch();
     }
 
-
+    // The window of the talks is left for a question of our own; that does not lock them.
+    T Asking<T>(Func<T> ask)
+    {
+        asking = true;
+        try { return ask(); }
+        finally
+        {
+            asking = false;
+            var host = Window.GetWindow(lines);
+            if (host != null && host.IsVisible) host.Activate();
+        }
+    }
 
     async void Switch()
     {
@@ -127,7 +213,7 @@ public class Chat
     static List<Peer> Known()
     {
         using (var saved = Registry.CurrentUser.OpenSubKey(Key.Substring(Key.IndexOf('\\') + 1)))
-            return saved == null ? new List<Peer>() : saved.GetValueNames().Select(id => new Peer { Id = id, Name = saved.GetValue(id) as string ?? "?", Paired = true, At = Address(Registry.GetValue(AddressKey, id, null) as string) }).ToList();
+            return saved == null ? new List<Peer>() : saved.GetValueNames().Select(id => new Peer { Id = id, Name = saved.GetValue(id) as string ?? "?", Given = Registry.GetValue(GivenKey, id, null) as string, Paired = true, At = Address(Registry.GetValue(AddressKey, id, null) as string) }).ToList();
     }
 
     // "192.168.1.20" or "192.168.1.20:47815"; null when it is something else.
@@ -161,10 +247,97 @@ public class Chat
         hint.Visibility = words == "" ? Visibility.Collapsed : Visibility.Visible;
     }
 
+    // ---- The lock ----
+
+    void Lock()
+    {
+        if (unlockedIn != null) unlockedIn.Deactivated -= Left;
+        unlockedIn = null;
+        locked = true;
+        Find<TextBlock>("ChatLockProblem").Text = "";
+        Show();
+    }
+
+    void Left(object sender, EventArgs e) { if (!asking) Lock(); }
+
+    void Unlock()
+    {
+        if (!Find<StackPanel>("ChatLock").IsVisible) return; // closed meanwhile
+        locked = false;
+        unlockedIn = Window.GetWindow(lines);
+        if (unlockedIn == window) unlockedIn = null; // that one hides when it is left
+        else unlockedIn.Deactivated += Left;
+        Show();
+        if (selected != null) text.Focus();
+    }
+
+    void ShowLock()
+    {
+        bool closed = locked && lan != null, fresh = !pin.Exists;
+        Find<StackPanel>("ChatLock").Visibility = closed ? Visibility.Visible : Visibility.Collapsed;
+        Find<StackPanel>("ChatOpen").Visibility = closed ? Visibility.Collapsed : Visibility.Visible;
+        if (!closed) return;
+        Find<TextBlock>("ChatLockTitle").Text = fresh ? Lang.T("PIN oluştur") : Lang.T("Sohbet kilitli");
+        Find<TextBlock>("ChatLockText").Text = fresh ? Lang.T("Sohbet bu PIN ile açılır, panel kapanınca kilitlenir. 4–8 rakam seç.\n\nPIN yerine 0000 yazmak bütün sohbeti hemen siler.") : unread.Count > 0 ? Lang.T("Yeni mesajın var") : "";
+        Find<StackPanel>("ChatPinNew").Visibility = fresh ? Visibility.Visible : Visibility.Collapsed;
+        Find<Button>("ChatPinForgot").Visibility = fresh ? Visibility.Collapsed : Visibility.Visible;
+        Find<Button>("ChatUnlock").Content = fresh ? Lang.T("Kaydet") : Lang.T("Aç");
+    }
+
+    async void EnterPin()
+    {
+        PasswordBox first = Find<PasswordBox>("ChatPin"), second = Find<PasswordBox>("ChatPinAgain");
+        string typed = first.Password, again = second.Password, problem = "";
+        if (entering || typed == "") return;
+        if (!pin.Exists && again == "" && Pin.Good(typed)) { second.Focus(); return; }
+        first.Clear();
+        second.Clear();
+        first.Focus();
+        entering = true;
+        Find<TextBlock>("ChatLockProblem").Text = "";
+        if (!pin.Exists)
+        {
+            if (!Pin.Good(typed)) problem = Lang.T("PIN 4–8 rakam olmalı ve 0000 olamaz.");
+            else if (typed != again) problem = Lang.T("İki PIN aynı değil.");
+            else await Task.Run(() => pin.Set(typed));
+        }
+        else
+        {
+            if (typed == Pin.Wipe) Wipe();
+            if (pin.Wait == 0 && !await Task.Run(() => pin.Is(typed))) problem = Lang.T("PIN yanlış.");
+            if (pin.Wait > 0) problem = Lang.T("Çok fazla yanlış deneme. {0} saniye sonra yeniden dene.", pin.Wait);
+        }
+        entering = false;
+        Find<TextBlock>("ChatLockProblem").Text = problem;
+        if (problem == "") Unlock();
+    }
+
+    void Wipe()
+    {
+        outbox.Clear();
+        talks.Clear();
+        unread.Clear();
+        lines.Children.Clear();
+        text.Clear();
+        Show();
+    }
+
+    // Without the pairings too, otherwise anybody could set a new PIN and write in the user's name.
+    void StartOver()
+    {
+        if (!sure(Lang.T("Baştan başlansın mı?\n\nSohbetler ve eşleşmeler silinir, yeni bir PIN oluşturursun."))) return;
+        Wipe();
+        foreach (var peer in Known()) Drop(peer);
+        pin.Remove();
+        Find<TextBlock>("ChatLockProblem").Text = "";
+        Show();
+    }
+
     // ---- Who is there ----
 
     void Show()
     {
+        ShowLock();
         var all = lan == null ? new List<Peer>() : lan.Peers();
         var paired = all.Where(p => p.Paired).ToList();
         if (selected == null || !paired.Contains(selected)) Select(paired.FirstOrDefault());
@@ -174,16 +347,23 @@ public class Chat
             if (at != null && !(addresses.TryGetValue(peer.Id, out saved) && saved == at)) Registry.SetValue(AddressKey, peer.Id, addresses[peer.Id] = at);
             if (peer.Online) Deliver(peer);
         }
-        bool pairing = lan != null && lan.Pairing;
-        Find<StackPanel>("ChatLookPanel").Visibility = pairing ? Visibility.Visible : Visibility.Collapsed;
+        bool pairing = lan != null && lan.Pairing, card = pairing || codeAnswer != null;
+        Find<Border>("ChatPairing").Visibility = card ? Visibility.Visible : Visibility.Collapsed;
+        Find<StackPanel>("ChatTalk").Visibility = selected == null || card ? Visibility.Collapsed : Visibility.Visible; // else the code is far down
+        Find<ProgressBar>("ChatSearching").Visibility = codeAnswer == null ? Visibility.Visible : Visibility.Collapsed;
+        if (lan != null) Find<TextBlock>("ChatMe").Text = Lang.T("Bu bilgisayar: {0}", Environment.MachineName) + "\n" + Lang.T("Kimlik: {0}", Lan.Short(lan.Id));
+        ShowLeft();
+        if (selected != null) Find<TextBlock>("ChatAbout").Text = State(selected) + " · " + Lang.T("Kimlik: {0}", Lan.Short(selected.Id));
+        Find<StackPanel>("ChatLookPanel").Visibility = pairing && codeAnswer == null ? Visibility.Visible : Visibility.Collapsed;
         Find<Button>("ChatAdd").Content = pairing ? Lang.T("Aramayı bitir") : Lang.T("Bilgisayar ekle");
         Find<Button>("ChatAdd").Tag = pairing ? "selected" : null;
-        if (pairing && all.Count == paired.Count) Hint(Lang.T("Aranıyor… Öbür bilgisayarda da OCP'nin Mesaj modülünü açıp \"Bilgisayar ekle\"ye bas. Görünmüyorsa Windows Güvenlik Duvarı'nda OCP'ye izin ver."));
+        if (codeAnswer != null) Hint("");
+        else if (pairing && all.Count == paired.Count) Hint(Lang.T("Aranıyor… Öbür bilgisayarda da OCP'nin Mesaj modülünü açıp \"Bilgisayar ekle\"ye bas. Görünmüyorsa Windows Güvenlik Duvarı'nda OCP'ye izin ver."));
         else if (lan != null && paired.Count == 0 && !pairing) Hint(Lang.T("Aynı ağdaki bir bilgisayarla yazışmak için önce ikisini eşleştir."));
         else if (lan != null) Hint("");
 
         // Rebuilding the buttons would drop the keyboard focus, so only when something changed.
-        var now = pairing + string.Join("|", all.Select(p => p.Id + p.Name + p.Paired + p.Online + unread.Contains(p.Id) + (p == selected)));
+        var now = pairing + string.Join("|", all.Select(p => p.Id + p.Called + p.Paired + p.Online + unread.Contains(p.Id) + (p == selected)));
         if (now == shown) return;
         shown = now;
         peers.Children.Clear();
@@ -192,11 +372,13 @@ public class Chat
         {
             var peer = each;
             var button = new Button { Margin = new Thickness(3, 0, 3, 6), Tag = peer == selected ? "selected" : null };
-            var name = new TextBlock { Text = peer.Name, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 180 };
+            var name = new TextBlock { Text = peer.Called, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 180 };
             if (!peer.Paired)
             {
                 name.Text = Lang.T("{0} ile eşleş", peer.Name);
-                button.Content = name;
+                var id = new TextBlock { Text = Lang.T("Kimlik: {0}", Lan.Short(peer.Id)), FontSize = 11 };
+                button.Content = new StackPanel { Children = { name, id }, Margin = new Thickness(0, 3, 0, 3) };
+                button.Tag = "selected";
                 button.Click += async (s, e) =>
                 {
                     button.IsEnabled = false;
@@ -208,26 +390,54 @@ public class Chat
                 continue;
             }
             var content = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 10, 0) };
-            var dot = new Ellipse { Width = 8, Height = 8, StrokeThickness = 1.5, Margin = new Thickness(0, 1, 7, 0), VerticalAlignment = VerticalAlignment.Center };
-            // The text colour of the button, filled when online.
-            dot.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding("Foreground") { Source = button });
-            if (peer.Online) dot.SetBinding(Shape.FillProperty, new System.Windows.Data.Binding("Foreground") { Source = button });
+            var dot = new Ellipse { Width = 11, Height = 11, StrokeThickness = 1.5, Margin = new Thickness(0, 1, 7, 0), VerticalAlignment = VerticalAlignment.Center };
+            dot.SetResourceReference(Shape.FillProperty, peer.Online ? "Good" : "Low");
+            dot.SetResourceReference(Shape.StrokeProperty, "Card"); // stands out from any accent colour
             content.Children.Add(dot);
             content.Children.Add(name);
             if (unread.Contains(peer.Id)) name.FontWeight = FontWeights.Bold;
             button.Content = content;
-            button.ToolTip = peer.Online ? Lang.T("Ağda") : Lang.T("Şu an ağda görünmüyor");
-            AutomationProperties.SetName(button, peer.Name + ", " + button.ToolTip + (unread.Contains(peer.Id) ? ", " + Lang.T("yeni mesaj") : ""));
+            button.ToolTip = State(peer) + (peer.Given == null ? "" : " · " + peer.Name);
+            AutomationProperties.SetName(button, peer.Called + ", " + State(peer) + (unread.Contains(peer.Id) ? ", " + Lang.T("yeni mesaj") : ""));
             button.Click += (s, e) => { Select(peer); Show(); text.Focus(); };
             peers.Children.Add(button);
         }
         Find<TextBlock>("ChatUnread").Text = unread.Count == 0 ? "" : Lang.T("yeni mesaj");
     }
 
+    static string State(Peer peer) { return peer.Online ? Lang.T("Çevrimiçi") : Lang.T("Çevrimdışı"); }
+
+    void AskName(bool justPaired)
+    {
+        Find<StackPanel>("ChatNamingDone").Visibility = justPaired ? Visibility.Visible : Visibility.Collapsed;
+        Find<TextBlock>("ChatNamingAbout").Text = Lang.T("Bilgisayarın adı: {0}. Verdiğin ismi yalnızca sen görürsün.", selected.Name);
+        Find<Border>("ChatNaming").Visibility = Visibility.Visible;
+        var box = Find<TextBox>("ChatGiven");
+        box.Text = selected.Called;
+        box.Focus();
+        box.SelectAll();
+    }
+
+    void Rename()
+    {
+        Find<Border>("ChatNaming").Visibility = Visibility.Collapsed;
+        if (selected == null) return;
+        var given = Find<TextBox>("ChatGiven").Text.Trim();
+        selected.Given = given == "" || given == selected.Name ? null : given;
+        if (selected.Given == null) Delete(GivenKey, selected.Id);
+        else Registry.SetValue(GivenKey, selected.Id, given);
+        Show();
+    }
+
+    static void Delete(string key, string name)
+    {
+        using (var saved = Registry.CurrentUser.CreateSubKey(key.Substring(key.IndexOf('\\') + 1))) saved.DeleteValue(name, false);
+    }
+
     void Select(Peer peer)
     {
+        if (peer != selected) Find<Border>("ChatNaming").Visibility = Visibility.Collapsed;
         selected = peer;
-        Find<StackPanel>("ChatTalk").Visibility = peer == null ? Visibility.Collapsed : Visibility.Visible;
         lines.Children.Clear();
         if (peer == null) return;
         foreach (var line in Talk(peer.Id)) lines.Children.Add(line);
@@ -243,15 +453,19 @@ public class Chat
     void Forget()
     {
         var peer = selected;
-        if (peer == null || !sure(Lang.T("{0} ile eşleşme kaldırılsın mı?\n\nBirbirinize yeniden yazmak için tekrar eşleşmeniz gerekir.", peer.Name))) return;
-        using (var saved = Registry.CurrentUser.CreateSubKey(Key.Substring(Key.IndexOf('\\') + 1))) saved.DeleteValue(peer.Id, false);
-        using (var saved = Registry.CurrentUser.CreateSubKey(AddressKey.Substring(AddressKey.IndexOf('\\') + 1))) saved.DeleteValue(peer.Id, false);
+        if (peer == null || !sure(Lang.T("{0} ile eşleşme kaldırılsın mı?\n\nBirbirinize yeniden yazmak için tekrar eşleşmeniz gerekir.", peer.Called))) return;
+        Drop(peer);
+        Show();
+    }
+
+    void Drop(Peer peer)
+    {
+        foreach (var key in new[] { Key, AddressKey, GivenKey }) Delete(key, peer.Id);
         addresses.Remove(peer.Id);
-        if (outbox.All.RemoveAll(w => w.To == peer.Id) > 0) Keep();
+        outbox.RemoveAll(w => w.To == peer.Id);
         talks.Remove(peer.Id);
         unread.Remove(peer.Id);
         if (lan != null) lan.Forget(peer);
-        Show();
     }
 
     // ---- Pairing ----
@@ -263,12 +477,35 @@ public class Chat
         {
             codeAnswer = answer;
             Find<TextBlock>("ChatCodeName").Text = Lang.T("{0} ekranında da bu kod mu yazıyor?", name);
-            Find<TextBlock>("ChatCodeText").Text = code;
+            pairingEnds = DateTime.UtcNow.AddSeconds(Lan.AnswerSeconds);
+            var digits = Find<StackPanel>("ChatDigits");
+            digits.Children.Clear();
+            foreach (var digit in code) digits.Children.Add(Digit(digit));
+            AutomationProperties.SetName(Find<TextBlock>("ChatCodeName"), Find<TextBlock>("ChatCodeName").Text + " " + code);
             Find<StackPanel>("ChatCode").Visibility = Visibility.Visible;
             Find<Button>("ChatYes").IsEnabled = true;
-            if (!window.IsVisible && Notify != null) Notify(Lang.T("{0} eşleşmek istiyor", name), Lang.T("Kodu karşılaştırmak için tıkla."));
+            Show();
+            if ((locked || !window.IsVisible) && Notify != null) Notify(Lang.T("{0} eşleşmek istiyor", name), Lang.T("Kodu karşılaştırmak için tıkla."));
         });
         return answer.Task;
+    }
+
+    static FrameworkElement Digit(char digit)
+    {
+        if (digit == ' ') return new Border { Width = 10 };
+        var number = new TextBlock { Text = digit.ToString(), FontSize = 26, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        number.SetResourceReference(TextBlock.ForegroundProperty, "OnAccent");
+        var box = new Border { Width = 34, Height = 46, CornerRadius = new CornerRadius(6), Margin = new Thickness(2, 0, 2, 0), Child = number };
+        box.SetResourceReference(Border.BackgroundProperty, "Accent");
+        return box;
+    }
+
+    void ShowLeft()
+    {
+        var left = pairingEnds - DateTime.UtcNow;
+        bool open = Find<Border>("ChatPairing").Visibility == Visibility.Visible && left > TimeSpan.Zero;
+        Find<TextBlock>("ChatLeft").Text = open ? Lang.T("{0} kaldı", left.ToString(@"m\:ss")) : "";
+        countdown.IsEnabled = open;
     }
 
     void AnswerCode(bool same)
@@ -288,8 +525,13 @@ public class Chat
         codeAnswer = null;
         Find<StackPanel>("ChatCode").Visibility = Visibility.Collapsed;
         if (lan == null) return;
-        foreach (var peer in lan.Peers().Where(p => p.Paired)) Registry.SetValue(Key, peer.Id, peer.Name);
+        var known = Known();
+        var all = lan.Peers().Where(p => p.Paired).ToList();
+        foreach (var peer in all) Registry.SetValue(Key, peer.Id, peer.Name);
+        var fresh = all.Find(p => !known.Exists(k => k.Id == p.Id));
+        if (fresh != null) Select(fresh);
         Show();
+        if (fresh != null) AskName(true);
         if (!paired) Hint(Lang.T("Eşleşme tamamlanmadı."));
     }
 
@@ -319,14 +561,15 @@ public class Chat
     void Came(Peer from, string words)
     {
         Add(from.Id, Bubble(words, false));
-        Tell(from, words);
+        Tell(from, Lang.T("Yeni mesajın var"));
     }
 
-    void Tell(Peer from, string words)
+    // Says that something came, never what or from whom: anybody can see a notification.
+    void Tell(Peer from, string what)
     {
         if (from == selected && lines.IsVisible && window.IsVisible) return; // being read
         if (!(from == selected && lines.IsVisible)) unread.Add(from.Id); // else it is on the desktop, maybe under other windows
-        if (Notify != null) Notify(from.Name, words.Length > 200 ? words.Substring(0, 200) + "…" : words);
+        if (Notify != null) Notify(what, "");
         Show();
     }
 
@@ -364,20 +607,20 @@ public class Chat
         if (words == "" || selected == null || lan == null) return;
         text.Clear();
         var waiting = new Waiting { To = selected.Id, Text = words };
-        outbox.All.Add(waiting);
+        outbox.Add(waiting);
         Add(selected.Id, WaitingLine(waiting));
         notBefore.Remove(selected.Id);
         Deliver(selected);
     }
 
-    // Sends what waits for this peer, in the order in which it was written. What does not arrive is kept and tried again later.
+    // Sends what waits for this peer, in the order in which it was written. What does not arrive is tried again while OCP is open.
     // shortcut: a message whose confirmation gets lost arrives twice, give messages a number when that is ever seen.
     async void Deliver(Peer to)
     {
         var by = lan;
         DateTime again;
         if (by == null || notBefore.TryGetValue(to.Id, out again) && DateTime.UtcNow < again || !delivering.Add(to.Id)) return;
-        for (Waiting next; (next = outbox.All.Find(w => w.To == to.Id)) != null;)
+        for (Waiting next; (next = outbox.Find(w => w.To == to.Id)) != null;)
         {
             var words = next.Text;
             next.Sending = true;
@@ -387,28 +630,16 @@ public class Chat
             next.Sending = false;
             if (arrived)
             {
-                outbox.All.Remove(next);
+                outbox.Remove(next);
                 next.Show(null);
-                if (outbox.OnDisk) Keep(); // a chat that arrives at once never touches the disk
                 continue;
             }
             notBefore[to.Id] = DateTime.UtcNow.AddSeconds(15);
-            foreach (var waiting in outbox.All.Where(w => w.To == to.Id))
-                waiting.Show(to.Online ? Lang.T("Bekliyor: {0} yanıt vermiyor ya da eşleşmeyi kaldırmış", to.Name) : Lang.T("Bekliyor: {0} ağa gelince gönderilecek", to.Name));
-            Keep();
+            foreach (var waiting in outbox.Where(w => w.To == to.Id))
+                waiting.Show(to.Online ? Lang.T("Bekliyor: {0} yanıt vermiyor ya da eşleşmeyi kaldırmış", to.Called) : Lang.T("Bekliyor: {0} ağa gelince gönderilecek", to.Called));
             break;
         }
         delivering.Remove(to.Id);
-    }
-
-    void Keep()
-    {
-        try { outbox.Save(); }
-        catch (Exception e)
-        {
-            if (!(e is IOException || e is UnauthorizedAccessException)) throw;
-            Hint(Lang.T("Bekleyen mesajlar kaydedilemedi, OCP kapanırsa kaybolur: {0}", e.Message));
-        }
     }
 
     FrameworkElement WaitingLine(Waiting waiting)
@@ -433,8 +664,7 @@ public class Chat
         cancel.Click += (s, e) =>
         {
             if (waiting.Sending) return; // it may be arriving right now
-            outbox.All.Remove(waiting);
-            Keep();
+            outbox.Remove(waiting);
             Talk(waiting.To).Remove(line);
             lines.Children.Remove(line);
         };
@@ -461,7 +691,7 @@ public class Chat
         OnScreen(() =>
         {
             Add(from.Id, FileLine(transfer, false, answer));
-            Tell(from, Lang.T("Dosya göndermek istiyor: {0} ({1})", transfer.Name, NetworkLoad.Amount(transfer.Size)));
+            Tell(from, Lang.T("Sana bir dosya gönderilmek isteniyor"));
         });
         return answer.Task;
     }

@@ -112,8 +112,30 @@ Aranıyor… Öbür bilgisayarda da OCP'nin Mesaj modülünü açıp "Bilgisayar
 Aynı ağdaki bir bilgisayarla yazışmak için önce ikisini eşleştir.|To write to a computer on the same network, pair the two first.|Para escribir a un ordenador de la misma red, primero vincúlalos.|要与同一网络中的电脑通信，请先将两者配对。|Um mit einem Computer im selben Netzwerk zu schreiben, koppele zuerst beide.|Чтобы переписываться с компьютером в той же сети, сначала свяжите их.
 {0} ile eşleş|Pair with {0}|Vincular con {0}|与 {0} 配对|Mit {0} koppeln|Связать с {0}
 {0} yanıt vermedi. Birkaç saniye sonra yeniden dene.|{0} did not answer. Try again in a few seconds.|{0} no respondió. Inténtalo de nuevo en unos segundos.|{0} 没有响应。请几秒后重试。|{0} hat nicht geantwortet. Versuche es in ein paar Sekunden erneut.|{0} не отвечает. Повторите через несколько секунд.
-Ağda|On the network|En la red|在线|Im Netzwerk|В сети
-Şu an ağda görünmüyor|Not on the network right now|Ahora no está en la red|当前不在网络中|Gerade nicht im Netzwerk|Сейчас не в сети
+Çevrimiçi|Online|En línea|在线|Online|В сети
+Çevrimdışı|Offline|Sin conexión|离线|Offline|Не в сети
+Kimlik: {0}|ID: {0}|ID: {0}|标识：{0}|Kennung: {0}|Идентификатор: {0}
+Bu bilgisayar: {0}|This computer: {0}|Este ordenador: {0}|本机：{0}|Dieser Computer: {0}|Этот компьютер: {0}
+{0} kaldı|{0} left|quedan {0}|剩余 {0}|noch {0}|осталось {0}
+Eşleşti|Paired|Vinculado|已配对|Gekoppelt|Связано
+Bu bilgisayara ne diyelim?|What should this computer be called?|¿Cómo llamamos a este ordenador?|给这台电脑起个名字？|Wie soll dieser Computer heißen?|Как назвать этот компьютер?
+Bilgisayarın adı: {0}. Verdiğin ismi yalnızca sen görürsün.|Name of the computer: {0}. Only you see the name you give.|Nombre del ordenador: {0}. Solo tú ves el nombre que le des.|电脑名称：{0}。你起的名字只有你能看到。|Name des Computers: {0}. Nur du siehst den Namen, den du vergibst.|Имя компьютера: {0}. Данное вами имя видите только вы.
+İsim ver|Rename|Cambiar nombre|重命名|Umbenennen|Переименовать
+Kaydet|Save|Guardar|保存|Speichern|Сохранить
+Yeni mesajın var|You have a new message|Tienes un mensaje nuevo|你有新消息|Du hast eine neue Nachricht|У вас новое сообщение
+Sana bir dosya gönderilmek isteniyor|Somebody wants to send you a file|Alguien quiere enviarte un archivo|有人想给你发送文件|Jemand möchte dir eine Datei senden|Вам хотят отправить файл
+PIN|PIN|PIN|PIN|PIN|PIN
+PIN oluştur|Create a PIN|Crea un PIN|创建 PIN|PIN erstellen|Создайте PIN
+PIN'i yeniden yaz|Repeat the PIN|Repite el PIN|再次输入 PIN|PIN wiederholen|Повторите PIN
+PIN'imi unuttum|I forgot my PIN|He olvidado mi PIN|忘记 PIN|PIN vergessen|Не помню PIN
+Sohbet kilitli|The chat is locked|El chat está bloqueado|聊天已锁定|Der Chat ist gesperrt|Чат заблокирован
+Aç|Unlock|Desbloquear|解锁|Entsperren|Открыть
+Sohbet bu PIN ile açılır, panel kapanınca kilitlenir. 4–8 rakam seç.\n\nPIN yerine 0000 yazmak bütün sohbeti hemen siler.|This PIN opens the chat, which locks when the panel closes. Choose 4–8 digits.\n\nTyping 0000 instead of the PIN deletes the whole chat at once.|Este PIN abre el chat, que se bloquea al cerrar el panel. Elige de 4 a 8 cifras.\n\nEscribir 0000 en lugar del PIN borra todo el chat al instante.|此 PIN 用于打开聊天，面板关闭后聊天会锁定。请选择 4–8 位数字。\n\n输入 0000 代替 PIN 会立即删除全部聊天。|Diese PIN öffnet den Chat, der beim Schließen des Panels gesperrt wird. Wähle 4–8 Ziffern.\n\n0000 statt der PIN löscht sofort den ganzen Chat.|Этот PIN открывает чат, который блокируется при закрытии панели. Выберите 4–8 цифр.\n\nЕсли ввести 0000 вместо PIN, весь чат сразу удалится.
+PIN 4–8 rakam olmalı ve 0000 olamaz.|The PIN must have 4–8 digits and cannot be 0000.|El PIN debe tener de 4 a 8 cifras y no puede ser 0000.|PIN 必须为 4–8 位数字，且不能是 0000。|Die PIN muss 4–8 Ziffern haben und darf nicht 0000 sein.|PIN должен состоять из 4–8 цифр и не может быть 0000.
+İki PIN aynı değil.|The two PINs are not the same.|Los dos PIN no coinciden.|两次输入的 PIN 不一致。|Die beiden PINs stimmen nicht überein.|PIN не совпадают.
+PIN yanlış.|Wrong PIN.|PIN incorrecto.|PIN 错误。|Falsche PIN.|Неверный PIN.
+Çok fazla yanlış deneme. {0} saniye sonra yeniden dene.|Too many wrong tries. Try again in {0} seconds.|Demasiados intentos fallidos. Inténtalo de nuevo en {0} segundos.|错误次数过多。请在 {0} 秒后重试。|Zu viele Fehlversuche. Versuche es in {0} Sekunden erneut.|Слишком много неверных попыток. Повторите через {0} с.
+Baştan başlansın mı?\n\nSohbetler ve eşleşmeler silinir, yeni bir PIN oluşturursun.|Start over?\n\nThe chats and pairings are deleted, and you create a new PIN.|¿Empezar de nuevo?\n\nSe borran los chats y las vinculaciones, y creas un PIN nuevo.|要重新开始吗？\n\n聊天和配对将被删除，你需要创建新的 PIN。|Von vorn beginnen?\n\nChats und Kopplungen werden gelöscht, und du erstellst eine neue PIN.|Начать заново?\n\nЧаты и связи будут удалены, и вы создадите новый PIN.
 yeni mesaj|new message|mensaje nuevo|新消息|neue Nachricht|новое сообщение
 {0} ile eşleşme kaldırılsın mı?\n\nBirbirinize yeniden yazmak için tekrar eşleşmeniz gerekir.|Unpair from {0}?\n\nTo write to each other again you will have to pair again.|¿Desvincular {0}?\n\nPara volver a escribiros tendréis que vincularos de nuevo.|要取消与 {0} 的配对吗？\n\n再次通信需要重新配对。|Kopplung mit {0} aufheben?\n\nUm euch wieder zu schreiben, müsst ihr euch neu koppeln.|Разорвать пару с {0}?\n\nЧтобы снова переписываться, нужно будет связаться заново.
 {0} ekranında da bu kod mu yazıyor?|Does {0} show this code too?|¿{0} también muestra este código?|{0} 的屏幕上也显示这个代码吗？|Zeigt {0} auch diesen Code an?|На экране {0} такой же код?
@@ -125,12 +147,10 @@ Sen|You|Tú|你|Du|Вы
 Gelen mesaj|Received message|Mensaje recibido|收到的消息|Empfangene Nachricht|Полученное сообщение
 Bekliyor: {0} yanıt vermiyor ya da eşleşmeyi kaldırmış|Waiting: {0} does not answer or has unpaired|En espera: {0} no responde o se ha desvinculado|等待中：{0} 没有响应或已取消配对|Wartet: {0} antwortet nicht oder hat die Kopplung aufgehoben|Ожидает: {0} не отвечает или разорвал пару
 Bekliyor: {0} ağa gelince gönderilecek|Waiting: will be sent when {0} is on the network|En espera: se enviará cuando {0} esté en la red|等待中：{0} 上线后发送|Wartet: wird gesendet, sobald {0} im Netzwerk ist|Ожидает: будет отправлено, когда {0} появится в сети
-Bekleyen mesajlar kaydedilemedi, OCP kapanırsa kaybolur: {0}|The waiting messages could not be saved and will be lost when OCP closes: {0}|No se pudieron guardar los mensajes en espera y se perderán al cerrar OCP: {0}|无法保存等待中的消息，OCP 关闭后将丢失：{0}|Die wartenden Nachrichten konnten nicht gespeichert werden und gehen verloren, wenn OCP geschlossen wird: {0}|Не удалось сохранить ожидающие сообщения, при закрытии OCP они пропадут: {0}
 Yine görünmüyorsa öbürünün yerel IP'sini yaz (Ağ modülünde görünür)|If it still does not show up, enter its local IP (shown in the Network module)|Si aún no aparece, escribe su IP local (se ve en el módulo Red)|如果仍未出现，请输入它的本地 IP（见“网络”模块）|Erscheint er immer noch nicht, gib seine lokale IP ein (steht im Modul Netzwerk)|Если он всё ещё не появился, введите его локальный IP (показан в модуле «Сеть»)
 Bul|Find|Buscar|查找|Suchen|Найти
 Öbür bilgisayarın IP adresi|IP address of the other computer|Dirección IP del otro ordenador|另一台电脑的 IP 地址|IP-Adresse des anderen Computers|IP-адрес другого компьютера
 IP adresi 192.168.1.20 gibi olmalı.|An IP address looks like 192.168.1.20.|Una dirección IP es como 192.168.1.20.|IP 地址的格式类似 192.168.1.20。|Eine IP-Adresse sieht aus wie 192.168.1.20.|IP-адрес выглядит так: 192.168.1.20.
-Dosya göndermek istiyor: {0} ({1})|Wants to send a file: {0} ({1})|Quiere enviar un archivo: {0} ({1})|想发送文件：{0}（{1}）|Möchte eine Datei senden: {0} ({1})|Хочет отправить файл: {0} ({1})
 Al|Accept|Aceptar|接收|Annehmen|Принять
 Reddet|Decline|Rechazar|拒绝|Ablehnen|Отклонить
 Vazgeç|Cancel|Cancelar|取消|Abbrechen|Отмена
@@ -268,11 +288,12 @@ Hesap makinesi|Calculator|Calculadora|计算器|Rechner|Калькулятор
 
 # Updates and the tray icon
 Denetleniyor…|Checking…|Comprobando…|正在检查…|Wird geprüft…|Проверка…
-OCP {0} çıktı, sende {1} var. Şimdi güncelleyeyim mi?\n\nOCP kapanıp yeniden açılır, ayarların ve kısayolların kalır.|OCP {0} is out, you have {1}. Update now?\n\nOCP closes and opens again, your settings and shortcuts stay.|Ha salido OCP {0}, tienes {1}. ¿Actualizar ahora?\n\nOCP se cierra y se vuelve a abrir, tus ajustes y atajos se conservan.|OCP {0} 已发布，你当前的版本是 {1}。现在更新吗？\n\nOCP 会关闭并重新打开，设置和快捷键将保留。|OCP {0} ist da, du hast {1}. Jetzt aktualisieren?\n\nOCP wird geschlossen und neu geöffnet, deine Einstellungen und Kurzbefehle bleiben.|Вышла OCP {0}, у вас {1}. Обновить сейчас?\n\nOCP закроется и откроется снова, настройки и сочетания сохранятся.
 Güncellenemedi: {0}|Could not update: {0}|No se pudo actualizar: {0}|更新失败：{0}|Aktualisierung fehlgeschlagen: {0}|Не удалось обновить: {0}
-OCP {0} sürümüne güncelle|Update to OCP {0}|Actualizar a OCP {0}|更新到 OCP {0}|Auf OCP {0} aktualisieren|Обновить до OCP {0}
 Güncellemeleri denetle (sende {0} var)|Check for updates (you have {0})|Buscar actualizaciones (tienes {0})|检查更新（当前为 {0}）|Nach Updates suchen (du hast {0})|Проверить обновления (у вас {0})
-{0} hazır|{0} is ready|{0} disponible|{0} 可用|{0} verfügbar|Доступна {0}
+OCP {0} hazır|OCP {0} is ready|OCP {0} disponible|OCP {0} 可用|OCP {0} ist verfügbar|Доступна OCP {0}
+Şimdi güncelle|Update now|Actualizar ahora|立即更新|Jetzt aktualisieren|Обновить сейчас
+Güncellemek için tıkla.|Click to update.|Haz clic para actualizar.|点击以更新。|Klicken, um zu aktualisieren.|Щёлкните, чтобы обновить.
+Sende {0} var. OCP yeniden açılır: ayarların kalır, sohbetler silinir.|You have {0}. OCP restarts: your settings stay, chats are deleted.|Tienes la {0}. OCP se reinicia: tus ajustes se conservan, los chats se borran.|当前版本 {0}。OCP 将重新启动：设置保留，聊天会被删除。|Du hast {0}. OCP startet neu: Einstellungen bleiben, Chats werden gelöscht.|У вас {0}. OCP перезапустится: настройки сохранятся, чаты удалятся.
 {0} güncel|{0} is up to date|{0} al día|{0} 已是最新|{0} ist aktuell|{0} — последняя
 İndiriliyor…|Downloading…|Descargando…|正在下载…|Wird geladen…|Загрузка…
 İndirilen dosya beklenen sürüm değil.|The downloaded file is not the expected version.|El archivo descargado no es la versión esperada.|下载的文件不是预期的版本。|Die geladene Datei ist nicht die erwartete Version.|Загруженный файл не той версии.

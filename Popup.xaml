@@ -281,6 +281,16 @@
           <Control Template="{StaticResource Logo}" Width="22" Height="22" Focusable="False"/>
           <TextBlock Text="OCP" FontSize="16" FontWeight="SemiBold" Margin="9,0,0,0" VerticalAlignment="Center"/>
         </DockPanel>
+        <Border x:Name="UpdateBar" Background="{DynamicResource Accent}" CornerRadius="8" Padding="12,9" Margin="0,8,0,0" Visibility="Collapsed">
+          <DockPanel>
+            <Button x:Name="UpdateInstall" DockPanel.Dock="Right" MinWidth="120" Margin="12,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Content="Şimdi güncelle"/>
+            <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" FontSize="24" Margin="0,0,12,0" Foreground="{DynamicResource OnAccent}"/>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock x:Name="UpdateTitle" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource OnAccent}"/>
+              <TextBlock x:Name="UpdateAbout" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource OnAccent}"/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
         <TextBlock x:Name="Status" TextWrapping="Wrap" Foreground="{DynamicResource Warning}" Margin="4,8,4,0" Visibility="Collapsed"/>
         <!-- Rearranged by the user's layout, see Modules.cs. What can be hidden is named <module>Item<item>. -->
         <o:Tiles x:Name="Modules">
@@ -583,15 +593,54 @@
               </DockPanel>
             </ToggleButton>
             <StackPanel Margin="10,4,10,8" Visibility="{Binding IsChecked, ElementName=ChatSection, Converter={StaticResource Show}}">
+              <StackPanel x:Name="ChatLock" Width="260" HorizontalAlignment="Center" Margin="0,8,0,6" Visibility="Collapsed">
+                <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="28" Margin="0" HorizontalAlignment="Center" Foreground="{DynamicResource Accent}"/>
+                <TextBlock x:Name="ChatLockTitle" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,8,0,2"/>
+                <TextBlock x:Name="ChatLockText" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource Muted}"/>
+                <Border CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Control}" Height="30" Margin="0,10,0,0">
+                    <PasswordBox x:Name="ChatPin" Background="Transparent" MaxLength="8" FontSize="16" HorizontalContentAlignment="Center" BorderThickness="0" Padding="6,0" VerticalContentAlignment="Center" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}" SelectionBrush="{DynamicResource Accent}" AutomationProperties.Name="PIN"/>
+                  </Border>
+                <StackPanel x:Name="ChatPinNew">
+                  <TextBlock Text="PIN'i yeniden yaz" Foreground="{DynamicResource Muted}" Margin="0,8,0,4" HorizontalAlignment="Center"/>
+                  <Border CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Control}" Height="30">
+                    <PasswordBox x:Name="ChatPinAgain" Background="Transparent" MaxLength="8" FontSize="16" HorizontalContentAlignment="Center" BorderThickness="0" Padding="6,0" VerticalContentAlignment="Center" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}" SelectionBrush="{DynamicResource Accent}" AutomationProperties.Name="PIN'i yeniden yaz"/>
+                  </Border>
+                </StackPanel>
+                <TextBlock x:Name="ChatLockProblem" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource Warning}" Margin="0,6,0,6"/>
+                <Button x:Name="ChatUnlock" Margin="0" Tag="selected"/>
+                <Button x:Name="ChatPinForgot" Margin="0,6,0,0" Content="PIN'imi unuttum"/>
+              </StackPanel>
+              <StackPanel x:Name="ChatOpen">
               <TextBlock x:Name="ChatHint" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,0,0,8" Visibility="Collapsed"/>
+              <Border x:Name="ChatNaming" CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource Accent}" Background="{DynamicResource Control}" Padding="12,10" Margin="0,0,0,8" Visibility="Collapsed">
+                <StackPanel>
+                  <StackPanel x:Name="ChatNamingDone" Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="22" Foreground="{DynamicResource Good}"/>
+                    <TextBlock Text="Eşleşti" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                  </StackPanel>
+                  <TextBlock Text="Bu bilgisayara ne diyelim?" Margin="0,0,0,5"/>
+                  <Border CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Control}" Height="30">
+                    <TextBox x:Name="ChatGiven" Background="Transparent" MaxLength="40" BorderThickness="0" Padding="6,0" VerticalContentAlignment="Center" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}" SelectionBrush="{DynamicResource Accent}" AutomationProperties.Name="Bu bilgisayara ne diyelim?"/>
+                  </Border>
+                  <TextBlock x:Name="ChatNamingAbout" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,5,0,8"/>
+                  <o:Even Margin="-3,0">
+                    <Button x:Name="ChatGivenSave" Tag="selected" Content="Kaydet"/>
+                    <Button x:Name="ChatGivenCancel" Content="Vazgeç"/>
+                  </o:Even>
+                </StackPanel>
+              </Border>
               <StackPanel x:Name="ChatItemTalk">
                 <StackPanel x:Name="ChatTalk" Visibility="Collapsed">
                   <DockPanel>
                     <Button x:Name="ChatForget" DockPanel.Dock="Right" VerticalAlignment="Top" Width="28" Margin="6,0,0,0" ToolTip="Eşleşmeyi kaldır" AutomationProperties.Name="Eşleşmeyi kaldır">
                       <TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" Margin="0"/>
                     </Button>
+                    <Button x:Name="ChatRename" DockPanel.Dock="Right" VerticalAlignment="Top" Width="28" Margin="6,0,0,0" ToolTip="İsim ver" AutomationProperties.Name="İsim ver">
+                      <TextBlock Text="&#xE70F;" Style="{StaticResource Icon}" Margin="0"/>
+                    </Button>
                     <WrapPanel x:Name="ChatPeers" Margin="-3,0,0,0"/>
                   </DockPanel>
+                  <TextBlock x:Name="ChatAbout" FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,0,0,6"/>
                   <Border CornerRadius="6" Background="{DynamicResource Control}" Margin="0,0,0,6">
                     <ScrollViewer x:Name="ChatScroll" Height="200" VerticalScrollBarVisibility="Auto" Focusable="False" Padding="8,8,8,2">
                       <StackPanel x:Name="ChatLines"/>
@@ -610,14 +659,26 @@
                 </StackPanel>
               </StackPanel>
               <StackPanel x:Name="ChatItemAdd">
-                <StackPanel x:Name="ChatCode" Visibility="Collapsed" Margin="0,0,0,8">
-                  <TextBlock x:Name="ChatCodeName" TextWrapping="Wrap"/>
-                  <TextBlock x:Name="ChatCodeText" FontSize="26" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,6"/>
-                  <o:Even Margin="-3,0">
-                    <Button x:Name="ChatYes" Content="Evet, aynı"/>
-                    <Button x:Name="ChatNo" Content="Hayır"/>
-                  </o:Even>
-                </StackPanel>
+                <Border x:Name="ChatPairing" CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource Accent}" Background="{DynamicResource Control}" Padding="12,12" Margin="0,0,0,8" Visibility="Collapsed">
+                  <StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                      <TextBlock Text="&#xE7F4;" Style="{StaticResource Icon}" FontSize="30" Margin="0"/>
+                      <TextBlock Text="&#xE8AB;" Style="{StaticResource Icon}" FontSize="18" Margin="14,0" Foreground="{DynamicResource Accent}"/>
+                      <TextBlock Text="&#xE7F4;" Style="{StaticResource Icon}" FontSize="30" Margin="0"/>
+                    </StackPanel>
+                    <ProgressBar x:Name="ChatSearching" IsIndeterminate="True" Width="150" Height="4" Margin="0,10,0,0" BorderThickness="0" Background="{DynamicResource Track}" Foreground="{DynamicResource Accent}" AutomationProperties.Name="Bilgisayar ekle"/>
+                    <StackPanel x:Name="ChatCode" Visibility="Collapsed" Margin="0,8,0,0">
+                      <TextBlock x:Name="ChatCodeName" TextWrapping="Wrap" TextAlignment="Center"/>
+                      <StackPanel x:Name="ChatDigits" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,12"/>
+                      <o:Even Margin="-3,0">
+                        <Button x:Name="ChatYes" Tag="selected" Content="Evet, aynı"/>
+                        <Button x:Name="ChatNo" Content="Hayır"/>
+                      </o:Even>
+                    </StackPanel>
+                    <TextBlock x:Name="ChatMe" FontSize="12" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource Muted}" Margin="0,10,0,0"/>
+                    <TextBlock x:Name="ChatLeft" TextAlignment="Center" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                  </StackPanel>
+                </Border>
                 <StackPanel x:Name="ChatFound" Margin="-3,0"/>
                 <StackPanel x:Name="ChatLookPanel" Visibility="Collapsed" Margin="0,0,0,8">
                   <TextBlock Text="Yine görünmüyorsa öbürünün yerel IP'sini yaz (Ağ modülünde görünür)" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,0,0,4"/>
@@ -630,6 +691,7 @@
                   </DockPanel>
                 </StackPanel>
                 <Button x:Name="ChatAdd" Margin="0" Content="Bilgisayar ekle"/>
+              </StackPanel>
               </StackPanel>
             </StackPanel>
           </StackPanel>

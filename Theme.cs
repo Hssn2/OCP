@@ -73,7 +73,7 @@ public static class Theme
             { "Back", pick("F3F3F3", "202020") }, { "Card", pick("FFFFFF", "2B2B2B") }, { "CardLine", pick("E3E3E3", "2B2B2B") },
             { "Control", pick("F7F7F7", "383838") }, { "Knob", pick("FFFFFF", "3A3A3A") }, { "Line", pick("CCCCCC", "454545") },
             { "Track", pick("D2D2D2", "5A5A5A") }, { "Muted", pick("606060", "A6A6A6") }, { "Text", pick("1A1A1A", "F2F2F2") },
-            { "Low", pick("C42B1C", "FF6B5E") }, { "Warning", pick("9D5D00", "FFB454") }
+            { "Low", pick("C42B1C", "FF6B5E") }, { "Good", pick("0F7B0F", "6CCB5F") }, { "Warning", pick("9D5D00", "FFB454") }
         };
     }
 

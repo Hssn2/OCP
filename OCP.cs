@@ -246,7 +246,7 @@ public class Popup
     int savedDpi, wantedDpi; // 0 when unknown
     bool loading;
     DateTime hiddenAt, editedAt, updateCheckedAt;
-    Version newVersion;
+    Version newVersion, toldVersion;
     string shownTheme;
     readonly Dictionary<string, string> shownDevices = new Dictionary<string, string>();
     readonly Dictionary<string, Action<AudioApp>> shownApps = new Dictionary<string, Action<AudioApp>>();
@@ -275,7 +275,12 @@ public class Popup
         {
             var dialog = new OpenFileDialog { Title = Lang.T("Hangi dosyalar gönderilsin?"), Multiselect = true };
             return ShowPicker(dialog) ? dialog.FileNames : new string[0];
-        }, question => Ask(question, Forms.MessageBoxButtons.YesNo, Forms.MessageBoxIcon.Question) == Forms.DialogResult.Yes) { Open = () => { if (!Window.IsVisible) Toggle(); } };
+        }, question =>
+        {
+            pickingFile = true; // the panel stays open behind the question too
+            try { return Ask(question, Forms.MessageBoxButtons.YesNo, Forms.MessageBoxIcon.Question) == Forms.DialogResult.Yes; }
+            finally { pickingFile = false; }
+        }) { Open = () => { if (!Window.IsVisible) Toggle(); } };
         watch.Tick += async (s, e) =>
         {
             watch.Stop();
@@ -288,7 +293,8 @@ public class Popup
         Find<Button>("OpenSettings").Click += (s, e) => OpenSettings();
 
         updateNow = Find<Button>("UpdateNow");
-        updateNow.Click += async (s, e) => await Try(() => newVersion == null ? CheckUpdate() : InstallUpdate());
+        updateNow.Click += async (s, e) => await Try(CheckUpdate);
+        Find<Button>("UpdateInstall").Click += async (s, e) => await InstallUpdate();
         ShowUpdate();
         updates.Tick += async (s, e) =>
         {
@@ -672,6 +678,8 @@ public class Popup
         if (Window.IsVisible) live.Start();
     }
 
+    public event Action<string, string> UpdateFound; // title, text
+
     async Task CheckUpdate()
     {
         Find<TextBlock>("UpdateText").Text = Lang.T("Denetleniyor…");
@@ -682,11 +690,9 @@ public class Popup
             updateCheckedAt = DateTime.UtcNow;
         }
         finally { ShowUpdate(); }
-        if (newVersion == null) return;
-        var question = Lang.T("OCP {0} çıktı, sende {1} var. Şimdi güncelleyeyim mi?\n\nOCP kapanıp yeniden açılır, ayarların ve kısayolların kalır.", newVersion, Update.Current.ToString(3));
-        if (Ask(question, Forms.MessageBoxButtons.YesNo, Forms.MessageBoxIcon.Question) != Forms.DialogResult.Yes) return;
-        try { await InstallUpdate(); }
-        catch (Exception e) { Ask(Lang.T("Güncellenemedi: {0}", e.Message), Forms.MessageBoxButtons.OK, Forms.MessageBoxIcon.Warning); }
+        if (newVersion == null || newVersion.Equals(toldVersion)) return;
+        toldVersion = newVersion;
+        if (!Window.IsVisible && UpdateFound != null) UpdateFound(Lang.T("OCP {0} hazır", newVersion), Lang.T("Güncellemek için tıkla."));
     }
 
     // On top of other windows, because the panel is usually closed. "No" is the default, in case the user is typing just then.
@@ -699,21 +705,25 @@ public class Popup
     void ShowUpdate()
     {
         var current = Update.Current.ToString(3);
-        var hint = newVersion != null ? Lang.T("OCP {0} sürümüne güncelle", newVersion) : Lang.T("Güncellemeleri denetle (sende {0} var)", current);
-        Find<TextBlock>("UpdateText").Text = newVersion != null ? Lang.T("{0} hazır", newVersion) : updateCheckedAt == default(DateTime) ? "" : Lang.T("{0} güncel", current);
+        var hint = Lang.T("Güncellemeleri denetle (sende {0} var)", current);
+        Find<TextBlock>("UpdateText").Text = newVersion != null || updateCheckedAt == default(DateTime) ? "" : Lang.T("{0} güncel", current);
+        Find<Border>("UpdateBar").Visibility = newVersion != null ? Visibility.Visible : Visibility.Collapsed;
+        Find<TextBlock>("UpdateTitle").Text = Lang.T("OCP {0} hazır", newVersion);
+        Find<TextBlock>("UpdateAbout").Text = Lang.T("Sende {0} var. OCP yeniden açılır: ayarların kalır, sohbetler silinir.", current);
         updateNow.ToolTip = hint;
         AutomationProperties.SetName(updateNow, hint);
-        updateNow.Tag = newVersion != null ? "selected" : null;
         updateNow.IsEnabled = true;
     }
 
     async Task InstallUpdate()
     {
         if (!updateNow.IsEnabled) return;
-        Find<TextBlock>("UpdateText").Text = Lang.T("İndiriliyor…");
-        updateNow.IsEnabled = false;
+        var about = Find<TextBlock>("UpdateAbout");
+        about.Text = Lang.T("İndiriliyor…");
+        updateNow.IsEnabled = Find<Button>("UpdateInstall").IsEnabled = false;
         try { await Update.Install(newVersion); }
-        finally { ShowUpdate(); }
+        catch (Exception e) { about.Text = Lang.T("Güncellenemedi: {0}", e.Message); }
+        updateNow.IsEnabled = Find<Button>("UpdateInstall").IsEnabled = true;
     }
 
     // Never pull a slider away from the user, or back to a value that is still being written.
@@ -1089,6 +1099,11 @@ static class Program
                 {
                     clicked = popup.Chat.OpenUnread;
                     tray.ShowBalloonTip(5000, title, text == "" ? " " : text, Forms.ToolTipIcon.None);
+                };
+                popup.UpdateFound += (title, text) =>
+                {
+                    clicked = () => { if (!popup.Window.IsVisible) popup.Toggle(); };
+                    tray.ShowBalloonTip(5000, title, text, Forms.ToolTipIcon.Info);
                 };
                 Shortcuts.PlayFailed += warn;
                 Shortcuts.Pressed += target => app.Dispatcher.BeginInvoke(new Action(async () =>

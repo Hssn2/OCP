@@ -47,7 +47,7 @@ public static class Desktop
         {
             var by = e.GetPosition(pin) - pressedAt;
             if (e.LeftButton != MouseButtonState.Pressed || Math.Abs(by.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(by.Y) < SystemParameters.MinimumVerticalDragDistance) return;
-            for (var part = e.OriginalSource as DependencyObject; part is Visual; part = VisualTreeHelper.GetParent(part)) if (part is Button || part is TextBoxBase || part is ScrollBar) return;
+            for (var part = e.OriginalSource as DependencyObject; part is Visual; part = VisualTreeHelper.GetParent(part)) if (part is Button || part is TextBoxBase || part is PasswordBox || part is ScrollBar) return;
             if (dragging) return;
             dragging = true;
             Mouse.Capture(null); // the title is a button too, and dragging is not clicking it; this raises another move, inside this one

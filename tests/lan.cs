@@ -20,7 +20,9 @@ public class LanTest
         public Transfer Came;
 
         // Each has an address of its own, 127.0.0.2 and up.
-        public readonly IPAddress Address = IPAddress.Parse("127.0.0." + (2 + Keys.Count));
+        public IPAddress Address = IPAddress.Parse("127.0.0." + (2 + Keys.Count));
+
+        public Computer(string name, string folder, IPAddress address) : this(name, folder) { Address = address; Restart(); }
 
         public Computer(string name, string folder, params Peer[] paired)
         {
@@ -124,6 +126,7 @@ public class LanTest
             Check(a.Ended == "True" && bAtA.Paired && bAtA.Name == "berna" && !a.Lan.Pairing && !b.Lan.Pairing, "pairing is over");
 
             var aAtB = b.Sees(a, false);
+            Until(() => aAtB.Online, "online after proving its id");
             a.Lan.Send(bAtA, "çok şey 🙂");
             Check(b.Text == "ali: çok şey 🙂", "message");
             b.Lan.Send(aAtB, "selam");
@@ -182,23 +185,26 @@ public class LanTest
             Until(() => d.Finds(f) != null && f.Finds(d) != null, "found at the typed address");
             Check(d.Finds(f).Name == "fatma" && f.Finds(d).Name == "deniz", "with their names");
 
-            // Waiting messages survive a restart, unreadable for others.
-            var box = Path.Combine(folder, "waiting.dat");
-            var outbox = new Outbox(box);
-            outbox.All.Add(new Waiting { To = "A", Text = secret });
-            outbox.All.Add(new Waiting { To = "B", Text = "ikinci\n🙂" });
-            outbox.Save();
-            outbox.Save();
-            var stored = File.ReadAllBytes(box);
-            Check(!Encoding.UTF8.GetString(stored).Contains("gizli") && !Encoding.Unicode.GetString(stored).Contains("gizli"), "waiting messages are encrypted");
-            outbox = new Outbox(box);
-            Check(string.Join("|", outbox.All.Select(w => w.To + w.Text)) == "A" + secret + "|Bikinci\n🙂", "waiting messages come back in order");
-            stored[stored.Length / 2] ^= 1;
-            File.WriteAllBytes(box, stored);
-            Check(new Outbox(box).All.Count == 0, "a changed file is not trusted");
-            outbox.All.Clear();
-            outbox.Save();
-            Check(!File.Exists(box), "nothing stays on disk");
+            // Both addresses are new, broadcasts do not arrive, and another OCP has taken over the old one.
+            var before = e.Address;
+            e.Lan.Dispose();
+            var g = new Computer("gamze", folder, before);
+            all.Add(g);
+            e.Address = IPAddress.Parse("127.0.0.13");
+            e.Restart(new Peer { Id = d.Lan.Id, Name = "deniz", Paired = true });
+            d.Restart(new Peer { Id = e.Lan.Id, Name = "ece", Paired = true, At = new IPEndPoint(before, g.Lan.ListensAt) });
+            Check(Fails(() => d.Lan.Send(d.Finds(e), "gizli")) && g.Text == null, "whoever has the old address gets nothing");
+            d.Lan.Call(Lan.Neighbours(d.Address, IPAddress.Parse("255.255.255.240")));
+            Until(() => d.Finds(e).Online && e.Finds(d).Online, "found by its id at an unknown address");
+            d.Lan.Send(d.Finds(e), "buldum");
+            Check(e.Text == "deniz: buldum" && g.Text == null, "and written to");
+
+            // Somebody else says to be a paired computer.
+            var real = d.Finds(e).At;
+            d.Restart(new Peer { Id = e.Lan.Id, Name = "ece", Paired = true, At = real });
+            d.Lan.Heard("OCP1 " + e.Lan.Id + " " + g.Lan.ListensAt + " 0 ", g.Address);
+            System.Threading.Thread.Sleep(500);
+            Check(!d.Finds(e).Online && d.Finds(e).At.Equals(real), "a borrowed id is neither online nor believed");
 
             var bytes = new byte[3000001];
             new Random(1).NextBytes(bytes);
