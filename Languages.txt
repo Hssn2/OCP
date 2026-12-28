@@ -123,9 +123,13 @@ Kodu karşılaştırmak için tıkla.|Click to compare the code.|Haz clic para c
 Eşleşme tamamlanmadı.|Pairing was not completed.|La vinculación no se completó.|配对未完成。|Die Kopplung wurde nicht abgeschlossen.|Связывание не завершено.
 Sen|You|Tú|你|Du|Вы
 Gelen mesaj|Received message|Mensaje recibido|收到的消息|Empfangene Nachricht|Полученное сообщение
-Gönderilemedi|Not sent|No enviado|发送失败|Nicht gesendet|Не отправлено
-Gönderilemedi, {0} yanıt vermiyor ya da eşleşmeyi kaldırmış|Not sent, {0} does not answer or has unpaired|No enviado, {0} no responde o se ha desvinculado|发送失败，{0} 没有响应或已取消配对|Nicht gesendet, {0} antwortet nicht oder hat die Kopplung aufgehoben|Не отправлено, {0} не отвечает или разорвал пару
-Gönderilemedi, {0} ağda görünmüyor|Not sent, {0} is not on the network|No enviado, {0} no está en la red|发送失败，{0} 不在网络中|Nicht gesendet, {0} ist nicht im Netzwerk|Не отправлено, {0} не в сети
+Bekliyor: {0} yanıt vermiyor ya da eşleşmeyi kaldırmış|Waiting: {0} does not answer or has unpaired|En espera: {0} no responde o se ha desvinculado|等待中：{0} 没有响应或已取消配对|Wartet: {0} antwortet nicht oder hat die Kopplung aufgehoben|Ожидает: {0} не отвечает или разорвал пару
+Bekliyor: {0} ağa gelince gönderilecek|Waiting: will be sent when {0} is on the network|En espera: se enviará cuando {0} esté en la red|等待中：{0} 上线后发送|Wartet: wird gesendet, sobald {0} im Netzwerk ist|Ожидает: будет отправлено, когда {0} появится в сети
+Bekleyen mesajlar kaydedilemedi, OCP kapanırsa kaybolur: {0}|The waiting messages could not be saved and will be lost when OCP closes: {0}|No se pudieron guardar los mensajes en espera y se perderán al cerrar OCP: {0}|无法保存等待中的消息，OCP 关闭后将丢失：{0}|Die wartenden Nachrichten konnten nicht gespeichert werden und gehen verloren, wenn OCP geschlossen wird: {0}|Не удалось сохранить ожидающие сообщения, при закрытии OCP они пропадут: {0}
+Yine görünmüyorsa öbürünün yerel IP'sini yaz (Ağ modülünde görünür)|If it still does not show up, enter its local IP (shown in the Network module)|Si aún no aparece, escribe su IP local (se ve en el módulo Red)|如果仍未出现，请输入它的本地 IP（见“网络”模块）|Erscheint er immer noch nicht, gib seine lokale IP ein (steht im Modul Netzwerk)|Если он всё ещё не появился, введите его локальный IP (показан в модуле «Сеть»)
+Bul|Find|Buscar|查找|Suchen|Найти
+Öbür bilgisayarın IP adresi|IP address of the other computer|Dirección IP del otro ordenador|另一台电脑的 IP 地址|IP-Adresse des anderen Computers|IP-адрес другого компьютера
+IP adresi 192.168.1.20 gibi olmalı.|An IP address looks like 192.168.1.20.|Una dirección IP es como 192.168.1.20.|IP 地址的格式类似 192.168.1.20。|Eine IP-Adresse sieht aus wie 192.168.1.20.|IP-адрес выглядит так: 192.168.1.20.
 Dosya göndermek istiyor: {0} ({1})|Wants to send a file: {0} ({1})|Quiere enviar un archivo: {0} ({1})|想发送文件：{0}（{1}）|Möchte eine Datei senden: {0} ({1})|Хочет отправить файл: {0} ({1})
 Al|Accept|Aceptar|接收|Annehmen|Принять
 Reddet|Decline|Rechazar|拒绝|Ablehnen|Отклонить

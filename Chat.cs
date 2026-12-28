@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
@@ -19,7 +20,7 @@ using Path = System.IO.Path;
 // The Messages module. Nothing reaches the network until the user switches it on.
 public class Chat
 {
-    const string Key = Popup.OwnKey + @"\Peers", KeyName = "OCP chat"; // Peers holds <id> = <name>
+    const string Key = Popup.OwnKey + @"\Peers", AddressKey = Key + @"\At", KeyName = "OCP chat"; // <id> = <name>, and <id> = <last address>
 
     [DllImport("shell32.dll")] static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid folder, uint flags, IntPtr token, out IntPtr path);
 
@@ -35,6 +36,10 @@ public class Chat
     readonly HashSet<string> unread = new HashSet<string>();
     readonly List<Action> moving = new List<Action>(); // show how far each open transfer is
     readonly DispatcherTimer progress = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+    readonly Outbox outbox = new Outbox(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\OCP\waiting.dat"));
+    readonly HashSet<string> delivering = new HashSet<string>();
+    readonly Dictionary<string, DateTime> notBefore = new Dictionary<string, DateTime>(); // when to try a peer again
+    readonly Dictionary<string, string> addresses = new Dictionary<string, string>(); // as saved
     Lan lan;
     bool starting;
     Peer selected;
@@ -65,6 +70,15 @@ public class Chat
         Find<Button>("ChatFile").Click += (s, e) => { if (selected != null) SendFiles(selected, pickFiles()); };
         Find<Button>("ChatForget").Click += (s, e) => Forget();
         text.KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Enter) SendText(); };
+        Find<Button>("ChatLook").Click += (s, e) => Look();
+        Find<TextBox>("ChatAddress").KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Enter) Look(); };
+        var known = Known();
+        outbox.All.RemoveAll(w => !known.Exists(p => p.Id == w.To));
+        foreach (var waiting in outbox.All)
+        {
+            Add(waiting.To, WaitingLine(waiting));
+            waiting.Show(Lang.T("Bekliyor: {0} ağa gelince gönderilecek", known.Find(p => p.Id == waiting.To).Name));
+        }
         progress.Tick += (s, e) => { foreach (var show in moving.ToList()) show(); if (moving.Count == 0) progress.Stop(); };
         lines.IsVisibleChanged += (s, e) => MarkRead();
         modules.Changed += Switch;
@@ -113,7 +127,23 @@ public class Chat
     static List<Peer> Known()
     {
         using (var saved = Registry.CurrentUser.OpenSubKey(Key.Substring(Key.IndexOf('\\') + 1)))
-            return saved == null ? new List<Peer>() : saved.GetValueNames().Select(id => new Peer { Id = id, Name = saved.GetValue(id) as string ?? "?", Paired = true }).ToList();
+            return saved == null ? new List<Peer>() : saved.GetValueNames().Select(id => new Peer { Id = id, Name = saved.GetValue(id) as string ?? "?", Paired = true, At = Address(Registry.GetValue(AddressKey, id, null) as string) }).ToList();
+    }
+
+    // "192.168.1.20" or "192.168.1.20:47815"; null when it is something else.
+    public static IPEndPoint Address(string text)
+    {
+        var part = Regex.Match((text ?? "").Trim(), @"^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::(\d{1,5}))?$");
+        IPAddress address;
+        int port = part.Groups[2].Success ? int.Parse(part.Groups[2].Value) : Lan.Port;
+        return part.Success && IPAddress.TryParse(part.Groups[1].Value, out address) && port >= 1 && port <= 65535 ? new IPEndPoint(address, port) : null;
+    }
+
+    void Look()
+    {
+        var at = Address(Find<TextBox>("ChatAddress").Text);
+        if (at == null) Hint(Lang.T("IP adresi 192.168.1.20 gibi olmalı."));
+        else if (lan != null) lan.Look(at.Address);
     }
 
     static string Downloads()
@@ -138,7 +168,14 @@ public class Chat
         var all = lan == null ? new List<Peer>() : lan.Peers();
         var paired = all.Where(p => p.Paired).ToList();
         if (selected == null || !paired.Contains(selected)) Select(paired.FirstOrDefault());
+        foreach (var peer in paired)
+        {
+            string saved, at = peer.At == null ? null : peer.At.ToString();
+            if (at != null && !(addresses.TryGetValue(peer.Id, out saved) && saved == at)) Registry.SetValue(AddressKey, peer.Id, addresses[peer.Id] = at);
+            if (peer.Online) Deliver(peer);
+        }
         bool pairing = lan != null && lan.Pairing;
+        Find<StackPanel>("ChatLookPanel").Visibility = pairing ? Visibility.Visible : Visibility.Collapsed;
         Find<Button>("ChatAdd").Content = pairing ? Lang.T("Aramayı bitir") : Lang.T("Bilgisayar ekle");
         Find<Button>("ChatAdd").Tag = pairing ? "selected" : null;
         if (pairing && all.Count == paired.Count) Hint(Lang.T("Aranıyor… Öbür bilgisayarda da OCP'nin Mesaj modülünü açıp \"Bilgisayar ekle\"ye bas. Görünmüyorsa Windows Güvenlik Duvarı'nda OCP'ye izin ver."));
@@ -193,7 +230,7 @@ public class Chat
         Find<StackPanel>("ChatTalk").Visibility = peer == null ? Visibility.Collapsed : Visibility.Visible;
         lines.Children.Clear();
         if (peer == null) return;
-        foreach (var line in Talk(peer)) lines.Children.Add(line);
+        foreach (var line in Talk(peer.Id)) lines.Children.Add(line);
         Find<ScrollViewer>("ChatScroll").ScrollToEnd();
         MarkRead();
     }
@@ -208,6 +245,9 @@ public class Chat
         var peer = selected;
         if (peer == null || !sure(Lang.T("{0} ile eşleşme kaldırılsın mı?\n\nBirbirinize yeniden yazmak için tekrar eşleşmeniz gerekir.", peer.Name))) return;
         using (var saved = Registry.CurrentUser.CreateSubKey(Key.Substring(Key.IndexOf('\\') + 1))) saved.DeleteValue(peer.Id, false);
+        using (var saved = Registry.CurrentUser.CreateSubKey(AddressKey.Substring(AddressKey.IndexOf('\\') + 1))) saved.DeleteValue(peer.Id, false);
+        addresses.Remove(peer.Id);
+        if (outbox.All.RemoveAll(w => w.To == peer.Id) > 0) Keep();
         talks.Remove(peer.Id);
         unread.Remove(peer.Id);
         if (lan != null) lan.Forget(peer);
@@ -255,30 +295,30 @@ public class Chat
 
     // ---- The talk ----
 
-    List<FrameworkElement> Talk(Peer peer)
+    List<FrameworkElement> Talk(string id)
     {
         List<FrameworkElement> talk;
-        if (!talks.TryGetValue(peer.Id, out talk)) talks[peer.Id] = talk = new List<FrameworkElement>();
+        if (!talks.TryGetValue(id, out talk)) talks[id] = talk = new List<FrameworkElement>();
         return talk;
     }
 
-    void Add(Peer peer, FrameworkElement line)
+    void Add(string id, FrameworkElement line)
     {
-        var talk = Talk(peer);
+        var talk = Talk(id);
         talk.Add(line);
         if (talk.Count > 300)
         {
             lines.Children.Remove(talk[0]);
             talk.RemoveAt(0);
         }
-        if (peer != selected) return;
+        if (selected == null || id != selected.Id) return;
         lines.Children.Add(line);
         Find<ScrollViewer>("ChatScroll").ScrollToEnd();
     }
 
     void Came(Peer from, string words)
     {
-        Add(from, Bubble(words, false));
+        Add(from.Id, Bubble(words, false));
         Tell(from, words);
     }
 
@@ -318,24 +358,87 @@ public class Chat
         return bubble;
     }
 
-    async void SendText()
+    void SendText()
     {
         var words = text.Text.Trim();
-        var to = selected;
-        var by = lan;
-        if (words == "" || to == null || by == null) return;
+        if (words == "" || selected == null || lan == null) return;
         text.Clear();
-        var bubble = Bubble(words, true);
-        Add(to, bubble);
-        try { await Task.Run(() => by.Send(to, words)); }
-        catch (Exception)
+        var waiting = new Waiting { To = selected.Id, Text = words };
+        outbox.All.Add(waiting);
+        Add(selected.Id, WaitingLine(waiting));
+        notBefore.Remove(selected.Id);
+        Deliver(selected);
+    }
+
+    // Sends what waits for this peer, in the order in which it was written. What does not arrive is kept and tried again later.
+    // shortcut: a message whose confirmation gets lost arrives twice, give messages a number when that is ever seen.
+    async void Deliver(Peer to)
+    {
+        var by = lan;
+        DateTime again;
+        if (by == null || notBefore.TryGetValue(to.Id, out again) && DateTime.UtcNow < again || !delivering.Add(to.Id)) return;
+        for (Waiting next; (next = outbox.All.Find(w => w.To == to.Id)) != null;)
         {
-            bubble.Opacity = 0.5;
-            bubble.ToolTip = Lang.T("Gönderilemedi");
-            var failed = new TextBlock { Text = to.Online ? Lang.T("Gönderilemedi, {0} yanıt vermiyor ya da eşleşmeyi kaldırmış", to.Name) : Lang.T("Gönderilemedi, {0} ağda görünmüyor", to.Name), TextWrapping = TextWrapping.Wrap, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(36, -3, 0, 6) };
-            failed.SetResourceReference(TextBlock.ForegroundProperty, "Warning");
-            Add(to, failed);
+            var words = next.Text;
+            next.Sending = true;
+            bool arrived = true;
+            try { await Task.Run(() => by.Send(to, words)); }
+            catch (Exception) { arrived = false; }
+            next.Sending = false;
+            if (arrived)
+            {
+                outbox.All.Remove(next);
+                next.Show(null);
+                if (outbox.OnDisk) Keep(); // a chat that arrives at once never touches the disk
+                continue;
+            }
+            notBefore[to.Id] = DateTime.UtcNow.AddSeconds(15);
+            foreach (var waiting in outbox.All.Where(w => w.To == to.Id))
+                waiting.Show(to.Online ? Lang.T("Bekliyor: {0} yanıt vermiyor ya da eşleşmeyi kaldırmış", to.Name) : Lang.T("Bekliyor: {0} ağa gelince gönderilecek", to.Name));
+            Keep();
+            break;
         }
+        delivering.Remove(to.Id);
+    }
+
+    void Keep()
+    {
+        try { outbox.Save(); }
+        catch (Exception e)
+        {
+            if (!(e is IOException || e is UnauthorizedAccessException)) throw;
+            Hint(Lang.T("Bekleyen mesajlar kaydedilemedi, OCP kapanırsa kaybolur: {0}", e.Message));
+        }
+    }
+
+    FrameworkElement WaitingLine(Waiting waiting)
+    {
+        var bubble = Bubble(waiting.Text, true);
+        var why = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+        why.SetResourceReference(TextBlock.ForegroundProperty, "Warning");
+        var cancel = Small(Lang.T("Vazgeç"));
+        var below = new DockPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(36, -3, 0, 6), Visibility = Visibility.Collapsed };
+        DockPanel.SetDock(cancel, Dock.Right);
+        below.Children.Add(cancel);
+        below.Children.Add(why);
+        var line = new StackPanel();
+        line.Children.Add(bubble);
+        line.Children.Add(below);
+        waiting.Show = reason =>
+        {
+            bubble.Opacity = reason == null ? 1 : 0.5;
+            why.Text = reason ?? "";
+            below.Visibility = reason == null ? Visibility.Collapsed : Visibility.Visible;
+        };
+        cancel.Click += (s, e) =>
+        {
+            if (waiting.Sending) return; // it may be arriving right now
+            outbox.All.Remove(waiting);
+            Keep();
+            Talk(waiting.To).Remove(line);
+            lines.Children.Remove(line);
+        };
+        return line;
     }
 
     // ---- Files ----
@@ -347,7 +450,7 @@ public class Chat
         foreach (var path in paths) // one after the other, so that the other side is not asked everything at once
         {
             var transfer = new Transfer { Name = Path.GetFileName(path) };
-            Add(to, FileLine(transfer, true, null));
+            Add(to.Id, FileLine(transfer, true, null));
             await Task.Run(() => by.Send(to, path, transfer));
         }
     }
@@ -357,7 +460,7 @@ public class Chat
         var answer = new TaskCompletionSource<bool>();
         OnScreen(() =>
         {
-            Add(from, FileLine(transfer, false, answer));
+            Add(from.Id, FileLine(transfer, false, answer));
             Tell(from, Lang.T("Dosya göndermek istiyor: {0} ({1})", transfer.Name, NetworkLoad.Amount(transfer.Size)));
         });
         return answer.Task;

@@ -85,10 +85,11 @@ Both computers need OCP. No server, account or internet connection is needed.
 
 - Messages and files go directly from one computer to the other, encrypted (TLS 1.2). A computer that is not paired cannot write to you or send you files.
 - You are asked about every file; without an answer within 2 minutes it is not accepted. Files are saved in `Downloads\OCP`, and an existing file is never overwritten.
-- The chat is not saved to disk and is gone when OCP closes. A message sent while the other computer is off is not delivered later.
-- The name of your computer is announced on the network only while **Add a computer** is open (2 minutes at most). While the Messages module is on, the ID number of OCP is announced every 5 seconds, which is how paired computers find each other.
+- The chat is not saved to disk and is gone when OCP closes. A message written while the other computer is off waits and is sent in order once that computer is on the network; until then it is on disk, encrypted so that only your Windows account can open it. Files do not wait.
+- The name of your computer is announced on the network only while **Add a computer** is open (2 minutes at most). While the Messages module is on, the ID number of OCP is announced every 5 seconds, which is how paired computers find each other even when their IP changes. The last known address is also asked directly, because some networks do not pass announcements on.
+- Somebody listening on the network (with Wireshark, for example) cannot read your messages or files. They do see which two computers exchange data, when, and roughly how much.
 
-**If they do not see each other:** both must be on the same network (guest Wi-Fi and some office networks keep computers apart). If the firewall has no rule, run this in an administrator PowerShell:
+**If they do not see each other:** both must be on the same network (guest Wi-Fi and some office networks keep computers apart). While **Add a computer** is open you can also enter the local IP of the other one, which works for paired computers that have lost each other too. If the firewall has no rule, run this in an administrator PowerShell:
 
 ```powershell
 New-NetFirewallRule -DisplayName OCP -Direction Inbound -Action Allow -RemoteAddress LocalSubnet -Program "$env:LOCALAPPDATA\Programs\OCP\OCP.exe"
@@ -152,6 +153,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1   # installs the OCP.exe 
 | `Desktop.cs` | Modules pinned to the desktop |
 | `Lan.cs` | Finding, pairing, encrypted messages and files on the local network |
 | `Chat.cs` | Messages module |
+| `Outbox.cs` | Messages waiting to be delivered |
 | `Settings.cs`, `Settings.xaml` | Editing window |
 | `Popup.xaml` | Look of the panel |
 

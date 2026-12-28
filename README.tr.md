@@ -85,10 +85,11 @@ Tarayıcıda videoyu başlat, panelde **Videoyu uçur**'a bas. Aynı düğme vid
 
 - Mesajlar ve dosyalar iki bilgisayar arasında doğrudan ve şifreli gider (TLS 1.2). Eşleşmeyen bir bilgisayar sana yazamaz, dosya gönderemez.
 - Her dosya için sana sorulur, 2 dakika cevap vermezsen alınmaz. Alınanlar `İndirilenler\OCP` klasörüne iner, var olan bir dosyanın üstüne yazılmaz.
-- Yazışma diske kaydedilmez, OCP kapanınca silinir. Karşı bilgisayar kapalıyken gönderilen mesaj sonradan iletilmez.
-- Bilgisayarının adı ağa yalnızca **Bilgisayar ekle** açıkken duyurulur (en çok 2 dakika). Mesaj modülü açıkken OCP'nin kimlik numarası 5 saniyede bir duyurulur, eşleşen bilgisayarlar birbirini böyle bulur.
+- Yazışma diske kaydedilmez, OCP kapanınca silinir. Karşı bilgisayar kapalıyken yazdığın mesaj bekler, o ağa gelince sırayla gönderilir; bu arada diskte yalnızca senin Windows hesabının açabileceği biçimde şifreli durur. Dosyalar bekletilmez.
+- Bilgisayarının adı ağa yalnızca **Bilgisayar ekle** açıkken duyurulur (en çok 2 dakika). Mesaj modülü açıkken OCP'nin kimlik numarası 5 saniyede bir duyurulur, eşleşen bilgisayarlar IP'leri değişse de birbirini böyle bulur. Son bilinen adrese ayrıca doğrudan sorulur, çünkü bazı ağlar duyuruları iletmez.
+- Ağı dinleyen biri (örneğin Wireshark ile) yazdıklarını ve dosyalarını okuyamaz. Hangi iki bilgisayarın ne zaman, aşağı yukarı ne kadar veri gönderdiğini görür.
 
-**Birbirini görmüyorlarsa:** ikisi aynı ağda olmalı (misafir Wi-Fi'si ve bazı ofis ağları bilgisayarları birbirinden ayırır). Güvenlik duvarında izin yoksa yönetici PowerShell'inde:
+**Birbirini görmüyorlarsa:** ikisi aynı ağda olmalı (misafir Wi-Fi'si ve bazı ofis ağları bilgisayarları birbirinden ayırır). **Bilgisayar ekle** açıkken öbürünün yerel IP'sini de yazabilirsin, daha önce eşleşmiş ama birbirini kaybetmiş iki bilgisayar için de olur. Güvenlik duvarında izin yoksa yönetici PowerShell'inde:
 
 ```powershell
 New-NetFirewallRule -DisplayName OCP -Direction Inbound -Action Allow -RemoteAddress LocalSubnet -Program "$env:LOCALAPPDATA\Programs\OCP\OCP.exe"
@@ -152,6 +153,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1   # derlediğin OCP.exe'y
 | `Desktop.cs` | Masaüstüne sabitlenen modüller |
 | `Lan.cs` | Yerel ağda bulma, eşleşme, şifreli mesaj ve dosya |
 | `Chat.cs` | Mesaj modülü |
+| `Outbox.cs` | İletilmeyi bekleyen mesajlar |
 | `Settings.cs`, `Settings.xaml` | Düzenleme penceresi |
 | `Popup.xaml` | Panelin görünümü |
 

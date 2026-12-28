@@ -619,6 +619,16 @@
                   </o:Even>
                 </StackPanel>
                 <StackPanel x:Name="ChatFound" Margin="-3,0"/>
+                <StackPanel x:Name="ChatLookPanel" Visibility="Collapsed" Margin="0,0,0,8">
+                  <TextBlock Text="Yine görünmüyorsa öbürünün yerel IP'sini yaz (Ağ modülünde görünür)" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,0,0,4"/>
+                  <DockPanel>
+                    <Button x:Name="ChatLook" DockPanel.Dock="Right" MinWidth="72" Margin="6,0,0,0" Content="Bul"/>
+                    <Border CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Control}">
+                      <TextBox x:Name="ChatAddress" MaxLength="21" Background="Transparent" BorderThickness="0" Padding="6,0" VerticalContentAlignment="Center" Foreground="{DynamicResource Text}"
+                               CaretBrush="{DynamicResource Text}" SelectionBrush="{DynamicResource Accent}" AutomationProperties.Name="Öbür bilgisayarın IP adresi"/>
+                    </Border>
+                  </DockPanel>
+                </StackPanel>
                 <Button x:Name="ChatAdd" Margin="0" Content="Bilgisayar ekle"/>
               </StackPanel>
             </StackPanel>

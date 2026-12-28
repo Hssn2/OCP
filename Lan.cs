@@ -22,7 +22,7 @@ public class Peer
 {
     public string Id, Name;
     public bool Paired;
-    public IPEndPoint At; // null until heard from
+    public IPEndPoint At; // where it was last heard, maybe before a restart; null when never
     public DateTime Seen;
     public bool Online { get { return (DateTime.UtcNow - Seen).TotalSeconds < 3.2 * Lan.AnnounceSeconds; } }
 }
@@ -76,7 +76,7 @@ class Link : IDisposable
     public static Link Accept(TcpClient tcp, X509Certificate2 me)
     {
         var link = new Link(tcp, null);
-        try { link.tls.AuthenticateAsServer(me, true, SslProtocols.Tls12, false); }
+        try { link.tls.AuthenticateAsServer(me, true, SslProtocols.Tls12, false); link.RefuseFixedKey(); }
         catch { link.Dispose(); throw; }
         return link;
     }
@@ -90,10 +90,14 @@ class Link : IDisposable
             if (!tcp.ConnectAsync(at.Address, at.Port).Wait(4000)) throw new IOException(Lang.T("Bağlantı kurulamadı."));
             link = new Link(tcp, id);
             link.tls.AuthenticateAsClient("OCP", new X509CertificateCollection { me }, SslProtocols.Tls12, false);
+            link.RefuseFixedKey();
             return link;
         }
         catch { tcp.Close(); if (link != null) link.Dispose(); throw; }
     }
+
+    // Every connection must use a key of its own, so that recorded traffic stays unreadable even if a certificate is stolen later.
+    void RefuseFixedKey() { if (tls.KeyExchangeAlgorithm == ExchangeAlgorithmType.RsaKeyX) throw new AuthenticationException(); }
 
     public void Wait(int seconds) { tls.ReadTimeout = tls.WriteTimeout = seconds * 1000; }
 
@@ -161,7 +165,9 @@ public class Lan : IDisposable
     readonly TcpListener listener;
     readonly UdpClient radio;
     readonly Timer announcing;
+    readonly bool everywhere;
     volatile bool closed;
+    volatile IPAddress lookingAt;
     int connections, pairingNow;
     DateTime pairingUntil, nextPairing;
 
@@ -172,7 +178,7 @@ public class Lan : IDisposable
     public Func<Peer, Transfer, Task<bool>> FileOffered;
     public string Folder; // for files that come in
 
-    // Only a test listens on loopback, and does not call around on the network.
+    // Only a test listens on a loopback address, and does not call around on the network.
     public Lan(X509Certificate2 me, string name, IEnumerable<Peer> paired, IPAddress listenOn)
     {
         this.me = me;
@@ -187,12 +193,12 @@ public class Lan : IDisposable
             listener.Start();
         }
         Background(Listen);
-        if (!listenOn.Equals(IPAddress.Any)) return;
+        everywhere = listenOn.Equals(IPAddress.Any);
         radio = new UdpClient(AddressFamily.InterNetwork) { EnableBroadcast = true };
         radio.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
-        radio.Client.Bind(new IPEndPoint(IPAddress.Any, Port));
+        radio.Client.Bind(new IPEndPoint(listenOn, Port));
         Background(Hear);
-        announcing = new Timer(s => { Announce(); Raise(Changed); }, null, 0, AnnounceSeconds * 1000);
+        if (everywhere) announcing = new Timer(s => { Announce(); Raise(Changed); }, null, 0, AnnounceSeconds * 1000);
     }
 
     public string Id { get { return myId; } }
@@ -227,8 +233,16 @@ public class Lan : IDisposable
         {
             lock (peers) foreach (var old in peers.Values.Where(p => !p.Paired).ToList()) peers.Remove(old.Id);
             pairingUntil = value ? DateTime.UtcNow.AddSeconds(AnswerSeconds) : default(DateTime);
+            lookingAt = null;
             Background(Announce);
         }
+    }
+
+    // Also asks at this address while pairing, for networks that keep the computers from finding each other.
+    public void Look(IPAddress address)
+    {
+        lookingAt = address;
+        Background(Announce);
     }
 
     public List<Peer> Peers()
@@ -262,18 +276,25 @@ public class Lan : IDisposable
 
     // ---- Finding each other ----
 
-    void Announce()
+    public void Announce()
     {
         // Only while pairing does the name go out; a paired computer knows the id.
         var hello = Encoding.UTF8.GetBytes("OCP1 " + myId + " " + ListensAt + (Pairing ? " 1 " + myName : " 0 "));
-        if (radio == null) return;
-        foreach (var network in NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback))
-            foreach (var address in network.GetIPProperties().UnicastAddresses.Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork))
-            {
-                try { radio.Send(hello, hello.Length, new IPEndPoint(Broadcast(address.Address, address.IPv4Mask), Port)); }
-                catch (SocketException) { } // this network just went away
-                catch (ObjectDisposedException) { return; }
-            }
+        var to = new HashSet<IPAddress>();
+        if (everywhere)
+            foreach (var network in NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback))
+                foreach (var address in network.GetIPProperties().UnicastAddresses.Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork))
+                    to.Add(Broadcast(address.Address, address.IPv4Mask));
+        // Some networks drop broadcasts, so the known addresses are called directly as well.
+        lock (peers) to.UnionWith(peers.Values.Where(p => p.At != null).Select(p => p.At.Address));
+        var typed = lookingAt;
+        if (typed != null && Pairing) to.Add(typed);
+        foreach (var address in to)
+        {
+            try { radio.Send(hello, hello.Length, new IPEndPoint(address, Port)); }
+            catch (SocketException) { } // that network just went away
+            catch (ObjectDisposedException) { return; }
+        }
     }
 
     public static IPAddress Broadcast(IPAddress address, IPAddress mask)

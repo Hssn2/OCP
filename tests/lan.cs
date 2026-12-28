@@ -4,7 +4,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using System.Threading.Tasks;
 
 public class LanTest
@@ -16,30 +19,68 @@ public class LanTest
         public bool SaysSame = true, TakesFiles = true;
         public Transfer Came;
 
-        public Computer(string name, string folder)
+        // Each has an address of its own, 127.0.0.2 and up.
+        public readonly IPAddress Address = IPAddress.Parse("127.0.0." + (2 + Keys.Count));
+
+        public Computer(string name, string folder, params Peer[] paired)
         {
             string key = "OCP test " + Guid.NewGuid();
             Keys.Add(key);
             var made = Lan.Certificate(key, null);
             var again = Lan.Certificate(key, made.RawData); // as after a restart
             Check(Lan.IdOf(made) == Lan.IdOf(again) && again.HasPrivateKey, "certificate survives a restart");
-            Lan = new Lan(again, name, new Peer[0], IPAddress.Loopback) { Folder = Path.Combine(folder, name) };
+            this.name = name;
+            this.folder = folder;
+            me = again;
+            Start(paired);
+        }
+
+        readonly X509Certificate2 me;
+        readonly string name, folder;
+
+        void Start(Peer[] paired)
+        {
+            Lan = new Lan(me, name, paired, Address) { Folder = Path.Combine(folder, name) };
             Lan.CodeShown = (who, code) => { Code = code; return Task.FromResult(SaysSame); };
             Lan.FileOffered = (from, file) => { Came = file; return Task.FromResult(TakesFiles); };
             Lan.TextCame += (from, text) => Text = from.Name + ": " + text;
-            Lan.PairingEnded += paired => Ended = paired.ToString();
+            Lan.PairingEnded += done => Ended = done.ToString();
+        }
+
+        public void Restart(params Peer[] paired)
+        {
+            var old = Lan;
+            old.Dispose();
+            Start(paired);
         }
 
         public Peer Sees(Computer other, bool pairing)
         {
-            Lan.Heard("OCP1 " + other.Lan.Id + " " + other.Lan.ListensAt + (pairing ? " 1 " : " 0 ") + "x", IPAddress.Loopback);
-            return Lan.Peers().Find(p => p.Id == other.Lan.Id);
+            Lan.Heard("OCP1 " + other.Lan.Id + " " + other.Lan.ListensAt + (pairing ? " 1 " : " 0 ") + "x", other.Address);
+            return Finds(other);
         }
+
+        public Peer Finds(Computer other) { return Lan.Peers().Find(p => p.Id == other.Lan.Id); }
     }
 
     static readonly List<string> Keys = new List<string>();
 
     static void Check(bool ok, string what) { if (!ok) throw new Exception("olmadı: " + what); }
+
+    static void Record(TcpClient from, TcpClient to, MemoryStream recorded)
+    {
+        var buffer = new byte[4096];
+        try
+        {
+            for (int got; (got = from.GetStream().Read(buffer, 0, buffer.Length)) > 0;)
+            {
+                lock (recorded) recorded.Write(buffer, 0, got);
+                to.GetStream().Write(buffer, 0, got);
+            }
+            to.Client.Shutdown(SocketShutdown.Send);
+        }
+        catch (IOException) { } catch (SocketException) { } catch (ObjectDisposedException) { } // the other end has hung up
+    }
 
     static bool Fails(Action action)
     {
@@ -56,6 +97,7 @@ public class LanTest
     {
         Directory.CreateDirectory(folder);
         Computer a = null, b = null, c = null;
+        var all = new List<Computer>();
         try
         {
             a = new Computer("ali", folder);
@@ -89,9 +131,74 @@ public class LanTest
 
             // Somebody else at b's address: its certificate is another one.
             var where = bAtA.At;
-            bAtA.At = new IPEndPoint(IPAddress.Loopback, c.Lan.ListensAt);
+            bAtA.At = new IPEndPoint(c.Address, c.Lan.ListensAt);
             Check(Fails(() => a.Lan.Send(bAtA, "gizli")) && c.Text == null, "an impostor gets nothing");
             bAtA.At = where;
+
+            // Somebody in between records everything, as Wireshark would.
+            const string secret = "çok gizli bir cümle 12345";
+            var recorded = new MemoryStream();
+            var tap = new TcpListener(IPAddress.Loopback, 0);
+            tap.Start();
+            var tapping = Task.Run(() =>
+            {
+                using (var left = tap.AcceptTcpClient())
+                using (var right = new TcpClient())
+                {
+                    right.Connect(where);
+                    Task.WaitAll(Task.Run(() => Record(left, right, recorded)), Task.Run(() => Record(right, left, recorded)));
+                }
+            });
+            bAtA.At = (IPEndPoint)tap.LocalEndpoint;
+            a.Lan.Send(bAtA, secret);
+            bAtA.At = where;
+            tapping.Wait(5000);
+            tap.Stop();
+            Check(b.Text == "ali: " + secret, "message through the tap");
+            var seen = recorded.ToArray();
+            Check(seen.Length > 1000 && seen[0] == 0x16 && seen[1] == 3, "the tap saw TLS");
+            foreach (var plain in new[] { Encoding.UTF8.GetBytes(secret), Encoding.Unicode.GetBytes(secret), Encoding.UTF8.GetBytes("12345") })
+                Check(!Enumerable.Range(0, seen.Length - plain.Length).Any(i => seen.Skip(i).Take(plain.Length).SequenceEqual(plain)), "the tap reads nothing");
+
+            // After a restart, with only one side knowing where the other was: a direct call is enough, without any broadcast.
+            var e = new Computer("ece", folder);
+            all.Add(e);
+            var d = new Computer("deniz", folder, new Peer { Id = e.Lan.Id, Name = "ece", Paired = true, At = new IPEndPoint(e.Address, 1) });
+            all.Add(d);
+            e.Restart(new Peer { Id = d.Lan.Id, Name = "deniz", Paired = true });
+            Check(!d.Finds(e).Online && !e.Finds(d).Online, "not seen yet");
+            d.Lan.Announce();
+            Until(() => d.Finds(e).Online && e.Finds(d).Online, "found again at the last address");
+            e.Lan.Send(e.Finds(d), "döndüm");
+            d.Lan.Send(d.Finds(e), "hoş geldin");
+            Check(d.Text == "ece: döndüm" && e.Text == "deniz: hoş geldin", "messages after the restart");
+
+            // A typed address, for two that cannot find each other.
+            var f = new Computer("fatma", folder);
+            all.Add(f);
+            f.Lan.Pairing = true;
+            d.Lan.Pairing = true;
+            d.Lan.Look(f.Address);
+            Until(() => d.Finds(f) != null && f.Finds(d) != null, "found at the typed address");
+            Check(d.Finds(f).Name == "fatma" && f.Finds(d).Name == "deniz", "with their names");
+
+            // Waiting messages survive a restart, unreadable for others.
+            var box = Path.Combine(folder, "waiting.dat");
+            var outbox = new Outbox(box);
+            outbox.All.Add(new Waiting { To = "A", Text = secret });
+            outbox.All.Add(new Waiting { To = "B", Text = "ikinci\n🙂" });
+            outbox.Save();
+            outbox.Save();
+            var stored = File.ReadAllBytes(box);
+            Check(!Encoding.UTF8.GetString(stored).Contains("gizli") && !Encoding.Unicode.GetString(stored).Contains("gizli"), "waiting messages are encrypted");
+            outbox = new Outbox(box);
+            Check(string.Join("|", outbox.All.Select(w => w.To + w.Text)) == "A" + secret + "|Bikinci\n🙂", "waiting messages come back in order");
+            stored[stored.Length / 2] ^= 1;
+            File.WriteAllBytes(box, stored);
+            Check(new Outbox(box).All.Count == 0, "a changed file is not trusted");
+            outbox.All.Clear();
+            outbox.Save();
+            Check(!File.Exists(box), "nothing stays on disk");
 
             var bytes = new byte[3000001];
             new Random(1).NextBytes(bytes);
@@ -126,7 +233,7 @@ public class LanTest
         }
         finally
         {
-            foreach (var computer in new[] { a, b, c }) if (computer != null) computer.Lan.Dispose();
+            foreach (var computer in new[] { a, b, c }.Concat(all)) if (computer != null) computer.Lan.Dispose();
             foreach (var key in Keys) using (var it = CngKey.Open(key)) it.Delete();
         }
     }

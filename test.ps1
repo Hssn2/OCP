@@ -163,6 +163,7 @@ Assert-Equal ([Lan]::Broadcast('192.168.10.7', '255.255.254.0')) '192.168.11.255
 [byte[]]$one = ,1 * 32; [byte[]]$two = ,2 * 32
 Assert-Equal ([Lan]::Code('A', 'B', $one, $two) -match '^\d{3} \d{3}$') $true
 Assert-Equal ([Lan]::Code('A', 'B', $one, $two) -eq [Lan]::Code('A', 'C', $one, $two)) $false
+Assert-Equal ((' 192.168.1.20 ', '10.0.0.7:5000', '1', '300.1.1.1', '10.0.0.7:99999', 'ev-pc', '' | ForEach-Object { "$([Chat]::Address($_))" }) -join ',') '192.168.1.20:47815,10.0.0.7:5000,,,,,'
 $loaded = [Lan].Assembly
 [AppDomain]::CurrentDomain.add_AssemblyResolve([ResolveEventHandler] { param($s, $e) if ($e.Name -like 'OCP,*') { $loaded } })
 $options = New-Object CodeDom.Compiler.CompilerParameters (,[string[]]("$PSScriptRoot\OCP.exe", 'System.dll', 'System.Core.dll')) # Add-Type does not take an exe
